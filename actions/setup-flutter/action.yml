@@ -45,7 +45,7 @@ runs:
         path: ${{ steps.flutter.outputs.CACHE-PATH }}
         key: ${{ steps.flutter.outputs.CACHE-KEY }}
 
-    # subosito's own key, so the default branch's entries keep hitting. A library commits no
+    # subosito's own key, so the default branch's entries keep hitting. A repo may not commit its
     # lockfile, so pubspecs count too, and either change falls back to this Flutter's newest.
     - if: steps.branch.outputs.read-only == 'false'
       uses: actions/cache@v6

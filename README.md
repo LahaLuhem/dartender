@@ -276,9 +276,8 @@ linter:
     public_member_api_docs: false
 ```
 
-`setup.sh` doesn't write any of this. Where `pubspec.lock` isn't tracked, as at a package's root,
-the next CI run takes whatever `main` has. A tracked one, like an example's, keeps its revision
-until Dependabot's weekly bump.
+`setup.sh` doesn't write any of this. Where `pubspec.lock` isn't tracked, the next CI run takes
+whatever `main` has. A tracked one keeps its revision until Dependabot's weekly bump.
 
 A lint CI should let through goes in the setup's answer for it, like
 `deprecated_member_use_from_same_package` while a package's own code and tests still use what it
