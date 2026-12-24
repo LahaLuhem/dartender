@@ -7,16 +7,15 @@ A bartender for Dart: one bar, serves every pub the same drinks the same pour.
 
 ## How it fits together
 
-The jobs live here, and every package repo runs them from `main`. A package repo keeps only a few
-small files of its own, plus some settings on GitHub that the jobs count on, and
-[`setup.sh`](#setting-up-a-repo) makes all of them but `.fvmrc` and
-[the analyzer's](#the-analyzer), which go in by hand.
+The jobs live here, and every package repo runs them from `main`. A package repo keeps a few small
+files and some GitHub settings the jobs count on. [`setup.sh`](#setting-up-a-repo) makes all of them
+but `.fvmrc` and [the analyzer's](#the-analyzer), which go in by hand.
 
 | In a package repo | What it's for |
 |---|---|
 | The caller workflows in `.github/workflows/` | Run the workflows here, see [Calling it](#calling-it) |
 | `analysis_options.yaml`, and `dartender_lints` in the dev dependencies | The analyzer's settings, shared, see [The analyzer](#the-analyzer) |
-| `.fvmrc` | Which Flutter the jobs install, like `{"flutter": "stable"}` |
+| `.fvmrc` | The Flutter version the jobs install. Not `stable`, which Renovate can't bump |
 | `.github/lint-checks.json` | Which linters run, see [The linters](#the-linters) |
 | `.github/codegen.json` | The generators to run, where the repo has any |
 | `.github/dependabot.yml` | What Dependabot keeps up to date |
@@ -49,11 +48,9 @@ From the root of a clone of the repo:
 )
 ```
 
-That runs the latest `setup.sh` from a temp folder, which goes when the run ends. The first run
-takes longer, while Docker builds the image.
+The first run takes longer, while Docker builds the image.
 
-It asks before each part, and for the few settings the callers take, which start from what the repo
-has now. Enter takes the starting answer:
+It asks before each part, and for the callers' settings. Enter takes the starting answer:
 
 | It asks | Starting from |
 |---|---|
@@ -67,12 +64,11 @@ has now. Enter takes the starting answer:
 | Write `dependabot.yml`? | Yes |
 | Set the ruleset, labels and merge settings on GitHub? | Yes |
 
-The ones in the middle only come up after a yes to the callers. A no leaves that part as it is, and
-ctrl+c stops the setup. Put `-y` after `setup.sh` to go with every starting answer without being
-asked, which is also the only way to run it without a terminal.
+The ones in the middle only come up after a yes to the callers, and a no leaves a part as it is.
+Put `-y` after `setup.sh` to take every starting answer, which it needs when there's no terminal.
 
-Then look over what it wrote in `.github/`, and commit it. The first run also says to delete the
-repo's older ruleset, if it has one, since nothing runs that one's required checks anymore.
+Then look over what it wrote, and commit it. If the repo has an older ruleset, the first run says to
+delete it, since nothing runs its required checks anymore.
 
 ### What it sets
 
@@ -86,20 +82,19 @@ repo's older ruleset, if it has one, since nothing runs that one's required chec
 | The `sem-*` labels, one per changelog section | GitHub | [`sem-labels.json`](scripts/sem-labels.json) |
 | Merge settings, like rebase merges only and auto-merge | GitHub | [`apply.sh`](scripts/setup/apply.sh) |
 
-What's already set stays as it is, so running it again is safe. The files get rewritten whole,
-though, so hand edits don't survive the next run.
+Running it again is safe, since GitHub settings that are already right stay as they are. The files
+get rewritten whole, so hand edits don't survive.
 
 ### The repo's own checks
 
 A check only one repo runs, like browser tests, goes in a ruleset of the repo's own, made under
-**Settings → Rules → Rulesets**. GitHub requires the checks of every ruleset on a branch, so both
-have to pass.
+**Settings → Rules → Rulesets**. GitHub requires every ruleset's checks, so both have to pass.
 
 - **Give it a name of its own.** The setup takes over the one called `dartender`.
 - **Point it at the default branch, and add the check** by its job's `name:`, or the job's id when
   it has none.
-- **Add the repo's admins and the changelog App to its bypass list**, since each ruleset has its
-  own and the App's changelog commits and releases have to get past every one.
+- **Add the repo's admins and the changelog App to its bypass list.** Each ruleset has its own, and
+  the App's changelog commits and releases have to get past them all.
 
 ### When to run it again
 
@@ -155,25 +150,27 @@ publishes:
 | One package | `1.2.3` | `{{version}}` |
 | More than one | `<package>-1.2.3` | `<package>-{{version}}`, on each package |
 
-A tag in the other form fails the run, which says the form the repo takes.
+A tag in the other form fails the run.
 
-The `changelog` caller runs on each push to the default branch. For a merged PR, it adds the PR's
-title under the section its `sem-*` label names, in the `CHANGELOG.md` of each published package
-the PR changed. A file counts for the deepest package folder holding it, so in a repo of one
-package every PR's line goes there. `sem-skip` PRs get none, and Dependabot's get theirs at
-[release](#releasing). A line that shouldn't go to every package the PR changed needs a PR per
-package, or a hand edit after the merge.
+The `changelog` caller runs on each push to the default branch. It adds a merged PR's title to the
+`CHANGELOG.md` of each published package the PR changed, under the section its `sem-*` label names.
 
-Each `CHANGELOG.md` goes in as a commit of its own, with the changelog App's token, which the
-ruleset lets past. A release pushes with it too, and Dependabot's PRs merge with it, so the default
-branch runs after them. The repo needs the App installed with write access to contents and pull
-requests, its ID in an `APP_ID` variable and its private key in an `APP_PRIVATE_KEY` secret. The
-setup doesn't make those.
+- **A file counts for the deepest package folder holding it,** so a repo of one package gets every
+  PR's line.
+- **`sem-skip` PRs get no line,** and Dependabot's get theirs at [release](#releasing).
+- **To keep a line out of one of the packages,** split the PR, or edit by hand after the merge.
+
+The changelog commits, the releases and the merges of Dependabot's PRs all use the changelog App's
+token, since the ruleset lets it past and what it pushes still starts CI. The setup doesn't make
+these, so each repo needs:
+
+- the App installed, with write access to contents and pull requests
+- its ID in an `APP_ID` variable
+- its private key in an `APP_PRIVATE_KEY` secret
 
 A repo's own workflow can use the setup actions here too, after its checkout, like
-`uses: LahaLuhem/dartender/actions/setup-flutter@main`. Only the default branch saves their
-caches. Every other run, a PR's included, restores the default branch's and saves nothing, since a
-cache saved anywhere else serves only its own branch while counting toward the repo's cache limit.
+`uses: LahaLuhem/dartender/actions/setup-flutter@main`. Only the default branch saves their caches,
+since one saved anywhere else serves only its own branch and still counts toward the repo's limit.
 
 ## Releasing
 
@@ -196,9 +193,9 @@ for that package:
 That tag starts the `publish` caller. The run's summary shows the release notes, a dry run's too.
 
 A release needs a tag for the package's current version, where Dependabot's lines start from, and
-something to release, under Unreleased or from Dependabot. In a workspace, a package whose lower
-bound on another of the repo's packages is below the major the repo has of it can't be released
-until that bound goes up, since pub.dev keeps a published bound for good.
+something to release, under Unreleased or from Dependabot. In a workspace, a package can't be
+released while its lower bound on a sibling is below that sibling's current major, since pub.dev
+keeps a published bound for good.
 
 ## Raising the SDK floor
 
@@ -348,19 +345,21 @@ that one. Where specs go and how to write them is in [CODESTYLE.md](CODESTYLE.md
 ## Changing things here
 
 Every package repo runs whatever is on `main`, so `main` only moves through PRs that pass
-`self-test-ok`. That's also why the workflows reach their own actions with `$/`: it pins them to
-the commit being run, so a PR tests its own version of everything.
+`self-test-ok`. The workflows reach their own actions with `$/`, which pins them to the commit being
+run, so a PR tests its own version of everything.
 
-The shared `analysis_options.yaml` has to turn every lint the newest stable Flutter's Dart has on or
-off, and name none it has deprecated or removed. The analyzer only warns about those in a package's
-own file, never in one it includes, so the repos would never hear of them. Only stable and
-experimental lints go on: Dart calls a `testing` one temporary and not for general use, so it stays
-out, or off where Dart's list includes one anyway. The self-test checks it on every PR and weekly,
-which is how a new Flutter's lints turn up here. Turning a lint on reaches every repo's next CI run,
-so one that flags anything there turns that repo red until it's fixed. To see what it flags first,
-turn it on under the include in a repo's own file. Every free Dart and Flutter rule DCM has needs
-deciding too, which the self-test checks against
-[dcm.dev's list](https://dcm.dev/docs/rules/?plan=free).
+The shared `analysis_options.yaml` has to turn these on or off, which the self-test checks:
+
+| What | New ones turn up |
+|---|---|
+| Every lint of the Dart in `.fvmrc`'s Flutter | On Renovate's PR, which waits until they're decided |
+| Every [free Dart and Flutter rule](https://dcm.dev/docs/rules/?plan=free) of DCM's | On the weekly run, or any PR before it |
+
+- **Name no lint that Dart has deprecated or removed.** The self-test checks this too, since the
+  analyzer never warns about one in an included file.
+- **Leave `testing` lints off.** Dart calls them temporary and not for general use.
+- **Try a new lint in a repo first,** under the include in its own file. Once on here, it turns
+  every repo it flags red on the next CI run.
 
 Style for the shell, the specs and the prose lives in [CODESTYLE.md](CODESTYLE.md).
 

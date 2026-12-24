@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  # A new Flutter or DCM can bring rules the shared file doesn't decide, with no PR here to notice.
+  # A new DCM can bring rules the shared file doesn't decide, with no PR here to notice.
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -107,8 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Not flutter_package, since a release does the same in one, its example's lockfile being
-        # untracked here.
+        # Not flutter_package: its example's lockfile is untracked, so it releases like any other.
         include:
           - fixture: dart_package
             package: ""
