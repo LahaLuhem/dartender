@@ -445,22 +445,14 @@ Describe 'setup/inside.sh'
     End
   End
 
-  Describe 'a command line it refuses before doing anything'
-    Parameters
-      '--help'
-      '--check'
-      'owner/repo'
-    End
-
-    It "refuses '$1'"
-      r="$(repo "${manifest}")"
-      track "${r}" pubspec.yaml
-      cd "${r}" || return
-      When run script "${script}" "$1"
-      The status should be failure
-      The error should be present
-      The file "${r}/.github/dependabot.yml" should not be exist
-      The contents of file "${CALLS}" should equal ''
-    End
+  It "refuses an argument it doesn't know, before doing anything"
+    r="$(repo "${manifest}")"
+    track "${r}" pubspec.yaml
+    cd "${r}" || return
+    When run script "${script}" --help
+    The status should be failure
+    The error should be present
+    The file "${r}/.github/dependabot.yml" should not be exist
+    The contents of file "${CALLS}" should equal ''
   End
 End

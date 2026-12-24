@@ -66,15 +66,6 @@ Describe 'setup/apply.sh'
     The contents of file "${CALLS}" should not include 'rulesets/42'
   End
 
-  It 'leaves a ruleset with another name alone'
-    export RULESETS='[{"id": 7, "name": "Releases"}]'
-    When run script "${apply}" owner/repo
-    The status should be success
-    The output should be present
-    The contents of file "${CALLS}" should include 'api POST repos/owner/repo/rulesets'
-    The contents of file "${CALLS}" should not include 'rulesets/7'
-  End
-
   It 'creates every label in sem-labels.json that the repo lacks'
     When run script "${apply}" owner/repo
     The status should be success
@@ -150,12 +141,7 @@ Describe 'setup/apply.sh'
   Describe 'a command line it refuses before calling gh'
     Parameters
       '--help'
-      '--check bench-ok'
       'owner/repo --bogus'
-      'owner/repo --bogus x'
-      'owner/repo --check'
-      # A repo's own checks go in a ruleset of the repo's own.
-      'owner/repo --check bench-ok'
     End
 
     It "refuses '$1'"

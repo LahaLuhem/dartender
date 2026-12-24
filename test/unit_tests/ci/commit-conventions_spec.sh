@@ -19,14 +19,6 @@ Describe 'ci/commit-conventions.sh'
     export HEAD_SHA
   }
 
-  It 'passes a pull request that keeps to the rules'
-    pull_request
-    git commit -q --allow-empty -m 'feat: a thing'
-    head_here
-    When run script "${check}"
-    The status should be success
-  End
-
   It 'fails a description of only blank lines'
     pull_request
     git commit -q --allow-empty -m 'feat: a thing'

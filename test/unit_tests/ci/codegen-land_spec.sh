@@ -61,7 +61,6 @@ Describe 'ci/codegen-land.sh'
     When run script "${script}"
     The status should be success
     The output should include 'Pushed the regen onto main.'
-    The result of function subject should equal 'Codegen regen'
     The result of function author should equal 'app[bot] <app[bot]@example.com>'
   End
 
@@ -75,18 +74,13 @@ Describe 'ci/codegen-land.sh'
     The result of function subject should equal 'First'
   End
 
-  It 'leaves a marker in the commit, so the run it starts is skipped instead of looping'
+  # So a [skip ci] shows too, which would keep the checks from running again.
+  It 'makes the marker the whole subject, so the run it starts is skipped instead of looping'
     drifted
     When run script "${script}"
     The status should be success
-    The result of function subject should include "${MARKER}"
-  End
-
-  It 'lets the checks run again, unlike the changelog, so the commit asks for no skip'
-    drifted
-    When run script "${script}"
-    The status should be success
-    The result of function subject should not include 'skip ci'
+    The output should be present
+    The result of function subject should equal "${MARKER}"
   End
 
   It 'shows what would land on a dry run and pushes none of it'

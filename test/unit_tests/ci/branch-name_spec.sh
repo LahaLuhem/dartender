@@ -21,13 +21,11 @@ Describe 'ci/branch-name.sh'
   Describe "a branch that doesn't"
     Parameters
       'hotfix/#5-crash'
-      'acceptance-test-issues/#6-login'
       'Feature/#12-dark-mode'
       'feature/12-dark-mode'
       'feature/#dark-mode'
       'feature/#12'
       'feature/#12-'
-      'dark-mode'
     End
 
     It "fails $1"

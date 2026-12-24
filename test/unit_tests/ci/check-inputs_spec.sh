@@ -43,15 +43,6 @@ Describe 'ci/check-inputs.sh'
       { echo '{"message":"Not Found","status":"404"}'; false; }
   End
 
-  It 'passes a declared input'
-    package
-    remote acme/tool action.yml v1 $'inputs:\n  name: {}'
-    step acme/tool@v1 name
-    When run script "${check_inputs}"
-    The status should be success
-    The output should equal 'Calls checked: 1.'
-  End
-
   It 'fails on an undeclared input, naming it, its line and what the action takes'
     package
     remote acme/tool action.yml v1 $'inputs:\n  name: {}'

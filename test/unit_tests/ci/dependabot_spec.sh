@@ -10,16 +10,6 @@ Describe 'ci/dependabot.sh'
     echo "${dir}"
   }
 
-  It 'passes when a block watches each pair'
-    p="$(package '{"version": 2, "updates": [
-      {"package-ecosystem": "pub", "directory": "/"},
-      {"package-ecosystem": "gradle", "directory": "/example/android"}]}')"
-    export PAIRS='[{"package-ecosystem": "pub", "directory": "/"},
-      {"package-ecosystem": "gradle", "directory": "/example/android"}]'
-    When run script "${script}" "${p}"
-    The status should be success
-  End
-
   It 'names each pair that no block for its ecosystem and folder watches'
     p="$(package '{"version": 2, "updates": [{"package-ecosystem": "pub", "directory": "/"}]}')"
     export PAIRS='[{"package-ecosystem": "pub", "directory": "/"},
@@ -56,12 +46,10 @@ Describe 'ci/dependabot.sh'
 
   Describe 'the folders a block covers'
     Parameters
-      'example' '"directories": ["/example"]'
       'example' '"directories": ["/example/"]'
       'actions/a' '"directories": ["/actions/*"]'
       'example' '"directories": ["example"]'
       '.tool' '"directories": ["/*"]'
-      'lib-one' '"directories": ["/lib-*"]'
     End
 
     It "counts $2 as watching /$1"

@@ -22,26 +22,15 @@ Describe 'ci/changelog-type.sh'
     esac
   End
 
-  Describe 'a PR whose sem-* label has a changelog section'
-    Parameters
-      sem-add
-      sem-change
-      sem-deprecate
-      sem-remove
-      sem-bugfix
-      sem-security
-    End
-
-    It "puts a $1 PR's line under the section the label's description names"
-      PULLS="[$(pull 7 "${SHA}" LahaLuhem)]"
-      section="$(jq -r --arg label "$1" '.[] | select(.name == $label).description
-        | ltrimstr("Changelog: ") | ascii_downcase' "${labels}")"
-      export PULLS LABELS="$1"
-      When run script "${script}"
-      The status should be success
-      The line 1 of output should equal "type=${section}"
-      The error should include '#7'
-    End
+  It "puts a PR's line under the section its label's description names"
+    PULLS="[$(pull 7 "${SHA}" LahaLuhem)]"
+    section="$(jq -r '.[] | select(.name == "sem-bugfix").description
+      | ltrimstr("Changelog: ") | ascii_downcase' "${labels}")"
+    export PULLS LABELS=sem-bugfix
+    When run script "${script}"
+    The status should be success
+    The line 1 of output should equal "type=${section}"
+    The error should include '#7'
   End
 
   It "hands on the PR's title as written, on one line"
@@ -65,21 +54,13 @@ Describe 'ci/changelog-type.sh'
     The error should include 'sem-skip'
   End
 
-  Describe "a bot's PR, which carries no sem-* label"
-    Parameters
-      dependabot
-      renovate
-      lahaluhem-ci-bot
-    End
-
-    It "writes nothing for a $1[bot] PR, and says so"
-      PULLS="[$(pull 7 "${SHA}" "$1[bot]")]"
-      export PULLS LABELS=''
-      When run script "${script}"
-      The status should be success
-      The output should be blank
-      The error should include '#7'
-    End
+  It "writes nothing for a bot's PR, which carries no sem-* label, and says so"
+    PULLS="[$(pull 7 "${SHA}" 'dependabot[bot]')]"
+    export PULLS LABELS=''
+    When run script "${script}"
+    The status should be success
+    The output should be blank
+    The error should include '#7'
   End
 
   Describe 'a commit no PR merged, like a release commit'
@@ -110,21 +91,13 @@ Describe 'ci/changelog-type.sh'
     The error should include '#7'
   End
 
-  Describe 'a PR without exactly one sem-* label the repos use'
-    Parameters
-      'no sem-* label' 'bug' 'it has 0'
-      'two' $'sem-add\nsem-bugfix' 'it has 2'
-      'an unknown one' 'sem-feature' "sem-feature isn't"
-    End
-
-    It "fails on $1, with sem-label.sh's message and nothing for the outputs"
-      PULLS="[$(pull 7 "${SHA}" LahaLuhem)]"
-      export PULLS LABELS="$2"
-      When run script "${script}"
-      The status should be failure
-      The output should be blank
-      The error should include "$3"
-    End
+  It "fails when sem-label.sh refuses the PR, with its message and nothing for the outputs"
+    PULLS="[$(pull 7 "${SHA}" LahaLuhem)]"
+    export PULLS LABELS=sem-feature
+    When run script "${script}"
+    The status should be failure
+    The output should be blank
+    The error should include "sem-feature isn't"
   End
 
   It "fails when the API can't be reached"

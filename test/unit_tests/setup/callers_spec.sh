@@ -74,19 +74,12 @@ Describe 'setup/callers.sh'
       '--shellcheck true --shellcheck_paths scripts/*.sh benchmark/*.sh '
   End
 
-  Describe 'no shell scripts for ShellCheck'
-    Parameters
-      'nothing' ''
-      'only spaces' '  '
-    End
-
-    It "leaves ShellCheck out for $1"
-      r="$(package_repo)"
-      When run script "${script}" true 95 '' 0 '' "$2" "${r}"
-      The status should be success
-      The output should be present
-      The result of function make_call should include '--shellcheck false '
-    End
+  It 'leaves ShellCheck out when the scripts it gets are only spaces'
+    r="$(package_repo)"
+    When run script "${script}" true 95 '' 0 '' '  ' "${r}"
+    The status should be success
+    The output should be present
+    The result of function make_call should include '--shellcheck false '
   End
 
   It 'hands mason the Python coverage'

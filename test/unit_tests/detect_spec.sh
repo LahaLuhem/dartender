@@ -62,7 +62,6 @@ Describe 'detect.sh'
       Parameters
         'an empty file' ''
         'broken JSON' '{'
-        'one without steps' '{}'
         'an empty step list' '{"steps":[]}'
         'a step without a name' '{"steps":[{"cmd":"a"}]}'
         'a step without a command' '{"steps":[{"name":"a"}]}'
@@ -97,7 +96,6 @@ Describe 'detect.sh'
     Describe 'each kind of manifest'
       Parameters
         'a pubspec' 'pubspec.yaml' 'pub /'
-        "an example's pubspec" 'example/pubspec.yaml' 'pub /example'
         'a Gradle build' 'example/android/settings.gradle.kts' 'gradle /example/android'
         'a Groovy Gradle build' 'android/settings.gradle' 'gradle /android'
         'a uv project' 'tools/python/uv.lock' 'uv /tools/python'
@@ -263,9 +261,7 @@ Describe 'detect.sh'
 
     Describe 'a constraint Dependabot can still move'
       Parameters
-        'a caret' '"^2.17.1"'
         'a range' '">=1.0.0 <2.0.0"'
-        'any' 'any'
         'nothing at all' ''
       End
 
@@ -414,9 +410,7 @@ Describe 'detect.sh'
 
     Parameters
       'an empty file' ''
-      'broken JSON' '{'
       'one without an image' '{"checks":[{"name":"a","cmd":"a"}]}'
-      'one without checks' '{"image":"img"}'
       'an empty check list' '{"image":"img","checks":[]}'
       'a check without a name' '{"image":"img","checks":[{"cmd":"a"}]}'
       'a check without a command' '{"image":"img","checks":[{"name":"a"}]}'

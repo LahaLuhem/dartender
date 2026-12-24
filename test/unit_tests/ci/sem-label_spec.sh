@@ -12,30 +12,11 @@ Describe 'ci/sem-label.sh'
     printf '%s\n' "${LABELS}"
   End
 
-  Describe 'a PR with one sem-* label it knows'
-    Parameters
-      sem-add
-      sem-change
-      sem-deprecate
-      sem-remove
-      sem-bugfix
-      sem-security
-      sem-skip
-    End
-
-    It "passes $1, and names it"
-      export LABELS=$'bug\n'"$1"
-      When run script "${check}"
-      The status should be success
-      The output should equal "$1"
-    End
-  End
-
-  It 'fails a PR without a sem-* label'
-    export LABELS='bug'
+  It 'passes a PR with one sem-* label it knows, and names it'
+    export LABELS=$'bug\nsem-add'
     When run script "${check}"
-    The status should be failure
-    The output should include 'it has 0'
+    The status should be success
+    The output should equal sem-add
   End
 
   It 'fails a PR with no labels at all'

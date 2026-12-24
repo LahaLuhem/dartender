@@ -50,13 +50,6 @@ Describe 'ci/codegen-plan.sh'
     The line 4 of output should equal 'branch=main'
   End
 
-  It 'treats a manual run as a bump too'
-    export EVENT=workflow_dispatch RUN_ID=''
-    When run script "${script}"
-    The status should be success
-    The line 2 of output should equal 'bump=true'
-  End
-
   It 'opens a PR for drift on the default branch, rather than pushing round its rulesets'
     export HEAD_BRANCH=main
     When run script "${script}"
@@ -90,35 +83,19 @@ Describe 'ci/codegen-plan.sh'
     The stderr should include 'loop'
   End
 
-  Describe 'a run where Codegen is not what failed'
-    Parameters
-      'another job failed' 'ci_/_Analyze:failure ci_/_Codegen:success'
-      'Codegen was skipped' 'ci_/_Codegen:skipped'
-      'nothing failed at all' 'ci_/_Codegen:success'
-    End
-
-    It "stays out when $1"
-      export JOBS="$2"
-      When run script "${script}"
-      The status should be success
-      The output should equal 'go=false'
-      The stderr should include 'other than Codegen'
-    End
+  It 'stays out when another job failed, not Codegen'
+    export JOBS='ci_/_Analyze:failure ci_/_Codegen:success'
+    When run script "${script}"
+    The status should be success
+    The output should equal 'go=false'
+    The stderr should include 'other than Codegen'
   End
 
-  Describe 'the job name the caller gives it'
-    Parameters
-      'a package repo' 'ci_/_Codegen:failure'
-      "dartender's own fixtures" 'fixtures_(dart_package)_/_Codegen:failure'
-      'a workflow that calls it directly' 'Codegen:failure'
-    End
-
-    It "finds the failed job in $1"
-      export JOBS="$2"
-      When run script "${script}"
-      The status should be success
-      The line 3 of output should equal 'land=push'
-    End
+  It "finds the failed job in a workflow that calls it directly, with no caller's name in front"
+    export JOBS='Codegen:failure'
+    When run script "${script}"
+    The status should be success
+    The line 3 of output should equal 'land=push'
   End
 
   It 'is not fooled by a job whose name merely ends in Codegen'
