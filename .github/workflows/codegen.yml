@@ -117,7 +117,7 @@ jobs:
           generators: ${{ steps.detect.outputs.generators }}
           working-directory: ${{ inputs.working-directory }}
       # A repo can pin a generator and still have nothing to generate from it.
-      - if: steps.detect.outputs.codegen == 'true'
+      - if: steps.detect.outputs.codegen != 'false'
         uses: $/actions/codegen
         with:
           working-directory: ${{ inputs.working-directory }}

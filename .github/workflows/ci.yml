@@ -46,17 +46,16 @@ jobs:
     outputs:
       lint-checks: ${{ steps.detect.outputs.lint-checks }}
       lint-image: ${{ steps.detect.outputs.lint-image }}
-      package: ${{ steps.detect.outputs.package }}
+      # Only an explicit `false` skips a job, so a flag that goes missing runs it.
+      package: ${{ steps.detect.outputs.package != 'false' }}
       flutter: ${{ steps.detect.outputs.flutter }}
-      example: ${{ steps.detect.outputs.example }}
-      example-tests: ${{ steps.detect.outputs.example-tests }}
+      example: ${{ steps.detect.outputs.example != 'false' }}
+      example-tests: ${{ steps.detect.outputs.example-tests != 'false' }}
       dependabot: ${{ steps.detect.outputs.dependabot }}
-      python: ${{ steps.detect.outputs.python }}
-      codegen: ${{ steps.detect.outputs.codegen }}
-      # Other runs write the caches PRs restore from.
-      android-changed: >-
-        ${{ github.event_name != 'pull_request'
-        || steps.changes.outputs.android == 'true' }}
+      python: ${{ steps.detect.outputs.python != 'false' }}
+      codegen: ${{ steps.detect.outputs.codegen != 'false' }}
+      # Only PRs run the filter. Other runs write the caches PRs restore from.
+      android-changed: ${{ steps.changes.outputs.android != 'false' }}
     steps:
       - uses: actions/checkout@v7
         with:
