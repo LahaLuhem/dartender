@@ -348,24 +348,6 @@ jobs:
             && format('--cov-fail-under={0}', inputs.python-min-coverage) || '' }}
         run: uv run pytest
 
-  # Every Dependabot bump, majors included. The required checks decide, and a merge isn't a release.
-  auto-merge:
-    name: Auto-merge
-    # Only the self-test's fixture runs change working-directory, and they shouldn't touch the PR.
-    if: >-
-      github.event.pull_request.user.login == 'dependabot[bot]'
-      && inputs.working-directory == '.'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      # With nothing required, gh merges on the spot instead, so a repo gets its ruleset first.
-      - env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ github.token }}
-        run: gh pr merge --auto --rebase "$PR_URL"
-
   # The required check in every repo's ruleset, so don't rename it.
   ok:
     needs:
@@ -384,7 +366,6 @@ jobs:
       - python-lint
       - python-format
       - python-test
-      - auto-merge
     if: always()
     runs-on: ubuntu-latest
     permissions: {}

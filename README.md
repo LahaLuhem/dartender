@@ -137,7 +137,7 @@ A package repo calls each workflow from a caller that `setup.sh` writes, with a 
 
 | Job | Calls | Grants | For |
 |---|---|---|---|
-| `ci` | `ci.yml` | `contents: write`, `pull-requests: write` | Auto-merging Dependabot's PRs |
+| `ci` | `ci.yml` | `contents: read`, `pull-requests: read` | Reading the PR's changed files |
 | `conventions` | `conventions.yml` | `contents: read`, `pull-requests: read` | Reading the PR's commits and labels |
 | `auto-merge` | `auto-merge.yml` | None | Dependabot's PRs. The App's token does the merging |
 | `publish` | `publish.yml` | `contents: read`, `id-token: write` | The OIDC token pub.dev takes instead of a login |
@@ -304,7 +304,7 @@ passes.
 
 | Path | What |
 |---|---|
-| `.github/workflows/ci.yml` | The checks a package repo runs on its PRs, its pushes to main and before a release, plus auto-merge for Dependabot's PRs |
+| `.github/workflows/ci.yml` | The checks a package repo runs on its PRs, its pushes to main and before a release |
 | `.github/workflows/conventions.yml` | The rules a package repo's PRs follow |
 | `.github/workflows/auto-merge.yml` | Merges a package repo's Dependabot PRs once its required checks pass |
 | `.github/workflows/publish.yml` | Publishes a package repo's tagged release to pub.dev |
