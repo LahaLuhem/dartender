@@ -321,6 +321,7 @@ passes.
 | `actions/branch-name/` | Fails on a PR branch that isn't named `<type>/#<issue>-<name>` |
 | `actions/commit-conventions/` | Fails on a blank PR description, a merge commit, or an overlong commit subject |
 | `actions/sem-label/` | Fails unless the PR has exactly one `sem-*` label, read fresh from the API |
+| `actions/gate/` | Fails unless every job a gate waits on succeeded or was skipped |
 | `actions/dependabot/` | Fails when the repo's `dependabot.yml` leaves out something for Dependabot to watch |
 | `actions/codegen/` | Runs the generators from the repo's `.github/codegen.json`, each in the folder it names |
 | `actions/test/` | Tests every package in one very_good run, gated on their combined coverage |

@@ -1,0 +1,15 @@
+name: Gate
+description: Fails unless every job the gate needs succeeded or was skipped.
+
+inputs:
+  needs:
+    description: The gate job's own `needs` context, through toJSON.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        NEEDS: ${{ inputs.needs }}
+      run: '"$GITHUB_ACTION_PATH/../../scripts/ci/gate.sh"'

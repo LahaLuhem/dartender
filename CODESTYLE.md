@@ -24,8 +24,6 @@ a real package repo.
 
 - **Specs start with `# shellcheck shell=bash`,** since they have no shebang. ShellCheck can't see
   that ShellSpec sets its `SHELLSPEC_*` variables, so a spec using them disables SC2154 on line 2.
-- **A spec that can't fail isn't a spec.** Break the code it covers and watch it go red before
-  trusting it.
 - **Each `Parameters` block gets a `Describe` of its own.** Blocks in one group pile their rows up,
   and nested groups inherit them.
 - **A setup script's spec covers each thing it sets three ways:** missing, different, and already
@@ -34,6 +32,24 @@ a real package repo.
   `uv init`), and change only where a job needs it, so CI gets tested on what a package repo has.
   That includes the [shared lints](README.md#the-analyzer), taken by path so a PR's run analyzes
   with its own version, and `dart fix` for what they flag.
+
+### What to test
+
+- **Test the script, not the tools it runs.** What `jq`, pub, cider or mason does by itself is its
+  authors' to test. Test what the script adds on top, like what it asks them or the order it does
+  things in.
+- **An example pins a behaviour whoever uses the script would agree with,** said as a sentence. A
+  value that only carries it (a default, a log line, a label's name) isn't one: compare against its
+  source or the state before.
+- **A guarantee the design rests on is a behaviour too,** even when no run shows it breaking: the
+  codegen repair never pushes to the default branch.
+- **One behaviour, one example.** A check another example already makes goes, and one that 2
+  examples share moves into an example of its own. Each `Parameters` row takes a branch no other row
+  does.
+- **Assert what the run does, not how it words it,** unless 2 messages mean different things.
+- **Prove an example can fail.** Break what it guards, watch it go red, put it back.
+- **An example asserting that nothing happened needs the same in reverse.** Break the mechanism
+  itself and watch it go red, or it passes just as happily when the script never worked at all.
 
 ## CI YAML
 
