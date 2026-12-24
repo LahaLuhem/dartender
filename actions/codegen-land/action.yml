@@ -24,7 +24,7 @@ inputs:
     description: The address on the commit.
     required: true
   token:
-    description: A token that can open a pull request.
+    description: A token that can open a pull request and merge it.
     required: true
   working-directory:
     description: Folder of the package.

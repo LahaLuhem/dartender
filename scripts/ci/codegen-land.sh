@@ -36,3 +36,5 @@ body="Generators moved to their newest, with the output they make. Dependabot le
 body+=" alone, so this run is what moves them."
 gh pr create --repo "${REPO}" --base "${BRANCH}" --head "${BUMP_BRANCH}" --title "${MARKER}" \
   --body "${body}"
+# Here, since auto-merge.yml only takes Dependabot's.
+gh pr merge "${BUMP_BRANCH}" --repo "${REPO}" --auto --rebase

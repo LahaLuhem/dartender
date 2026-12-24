@@ -34,6 +34,9 @@ Describe 'ci/codegen-land.sh'
         echo "$*" >> "${PR}"
         echo https://github.com/owner/repo/pull/1
         ;;
+      'pr merge codegen/generator-bumps --repo owner/repo '*)
+        echo "$*" >> "${PR}"
+        ;;
       *)
         echo "unexpected call: gh $*" >&2
         exit 9
@@ -104,6 +107,15 @@ Describe 'ci/codegen-land.sh'
       The output should be present
       The result of function bump_subject should equal 'Codegen regen'
       The result of function opened should include '--base main --head codegen/generator-bumps'
+    End
+
+    It 'lets that PR merge itself once the checks pass'
+      bumping
+      When run script "${script}"
+      The status should be success
+      The output should be present
+      The result of function opened should include 'pr merge codegen/generator-bumps'
+      The result of function opened should include '--auto'
     End
 
     It 'leaves the branch it targets alone'
