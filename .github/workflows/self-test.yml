@@ -193,6 +193,7 @@ jobs:
       - fixtures
       - publish
       - changelog
+      - codegen
       - release
       - conventions
       - specs
@@ -209,6 +210,7 @@ jobs:
             fixtures=${{ needs.fixtures.result }}
             publish=${{ needs.publish.result }}
             changelog=${{ needs.changelog.result }}
+            codegen=${{ needs.codegen.result }}
             release=${{ needs.release.result }}
             conventions=${{ needs.conventions.result }}
             specs=${{ needs.specs.result }}

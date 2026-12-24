@@ -58,3 +58,23 @@ Describe 'ci/gate.sh'
     End
   End
 End
+
+Describe 'the gates in the workflows'
+  # Names each gate, a job that reads how all it needs ended, and after it any job it forgot.
+  gates() {
+    local file jobs
+    for file in "${SHELLSPEC_PROJECT_ROOT}"/.github/workflows/*.yml; do
+      jobs="$(yq -o=json .jobs "${file}")"
+      jq -r --arg file "${file##*/}" '. as $jobs | to_entries[]
+        | select(.value | tostring | test("needs\\.\\*|toJSON\\(needs\\)"))
+        | (($jobs | keys) - [.key] - ([.value.needs] | flatten)) as $forgot
+        | [$file, .key] + $forgot | join(" ")' <<< "${jobs}"
+    done
+  }
+
+  It 'each wait on every other job in their workflow'
+    When call gates
+    The output should equal "$(printf '%s\n' 'ci.yml ok' 'conventions.yml ok' \
+      'self-test.yml self-test-ok')"
+  End
+End

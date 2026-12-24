@@ -49,11 +49,6 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - env:
-          RESULTS: >-
-            branch=${{ needs.branch.result }}
-            commits=${{ needs.commits.result }}
-        run: echo "$RESULTS"
       # Right before the verdict, since labels can change while the other jobs run. Bots and
       # dartender don't use sem-* labels.
       - if: >-
@@ -63,6 +58,6 @@ jobs:
         with:
           repo: ${{ github.repository }}
           pr: ${{ github.event.pull_request.number }}
-      # A job skipped by its own `if` counts as a pass. Failed or cancelled doesn't.
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - uses: $/actions/gate
+        with:
+          needs: ${{ toJSON(needs) }}

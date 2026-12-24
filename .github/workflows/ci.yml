@@ -389,25 +389,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - env:
-          RESULTS: >-
-            plan=${{ needs.plan.result }}
-            lint=${{ needs.lint.result }}
-            action-inputs=${{ needs.action-inputs.result }}
-            dependabot=${{ needs.dependabot.result }}
-            format=${{ needs.format.result }}
-            analyze=${{ needs.analyze.result }}
-            dependencies=${{ needs.dependencies.result }}
-            dartdoc=${{ needs.dartdoc.result }}
-            codegen=${{ needs.codegen.result }}
-            test=${{ needs.test.result }}
-            example-test=${{ needs.example-test.result }}
-            example-android=${{ needs.example-android.result }}
-            python-lint=${{ needs.python-lint.result }}
-            python-format=${{ needs.python-format.result }}
-            python-test=${{ needs.python-test.result }}
-            auto-merge=${{ needs.auto-merge.result }}
-        run: echo "$RESULTS"
-      # A job skipped by its own `if` counts as a pass. Failed or cancelled doesn't.
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - uses: $/actions/gate
+        with:
+          needs: ${{ toJSON(needs) }}
