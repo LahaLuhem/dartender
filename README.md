@@ -14,7 +14,7 @@ small files of its own, plus some settings on GitHub that the jobs count on, and
 
 | In a package repo | What it's for |
 |---|---|
-| The caller workflows in `.github/workflows/` | Run `ci.yml`, `conventions.yml`, `publish.yml`, `changelog.yml` and `release.yml` from here, see [Calling it](#calling-it) |
+| The caller workflows in `.github/workflows/` | Run the workflows here, see [Calling it](#calling-it) |
 | `analysis_options.yaml`, and `dartender_lints` in the dev dependencies | The analyzer's settings, shared, see [The analyzer](#the-analyzer) |
 | `.fvmrc` | Which Flutter the jobs install, like `{"flutter": "stable"}` |
 | `.github/lint-checks.json` | Which linters run, see [The linters](#the-linters) |
@@ -78,7 +78,7 @@ repo's older ruleset, if it has one, since nothing runs that one's required chec
 
 | What | Where | Taken from |
 |---|---|---|
-| The `ci`, `conventions`, `publish`, `changelog` and `release` callers, plus `codegen` where the repo has a `.github/codegen.json` | `.github/workflows/`, for you to commit | The templates in [`bricks/callers/`](bricks/callers/), your answers, and the packages the repo publishes |
+| The `ci`, `conventions`, `auto-merge`, `publish`, `changelog` and `release` callers, plus `codegen` where the repo has a `.github/codegen.json` | `.github/workflows/`, for you to commit | The templates in [`bricks/callers/`](bricks/callers/), your answers, and the packages the repo publishes |
 | `lint-checks.json` | `.github/`, for you to commit | The same |
 | `renovate.json`, which keeps `.fvmrc` current | the repo root, for you to commit | The same |
 | `dependabot.yml`, a weekly block for each folder Dependabot has to watch | `.github/`, for you to commit | The repo's files, new ones included |
@@ -139,6 +139,7 @@ A package repo calls each workflow from a caller that `setup.sh` writes, with a 
 |---|---|---|---|
 | `ci` | `ci.yml` | `contents: write`, `pull-requests: write` | Auto-merging Dependabot's PRs |
 | `conventions` | `conventions.yml` | `contents: read`, `pull-requests: read` | Reading the PR's commits and labels |
+| `auto-merge` | `auto-merge.yml` | None | Dependabot's PRs. The App's token does the merging |
 | `publish` | `publish.yml` | `contents: read`, `id-token: write` | The OIDC token pub.dev takes instead of a login |
 | `changelog` | `changelog.yml` | `contents: read`, `pull-requests: read` | Reading the merged PR. The App's token does the writing |
 | `release` | `release.yml` | `contents: read`, `pull-requests: read` | Reading Dependabot's PRs. The App's token does the pushing |
@@ -164,13 +165,10 @@ package every PR's line goes there. `sem-skip` PRs get none, and Dependabot's ge
 package, or a hand edit after the merge.
 
 Each `CHANGELOG.md` goes in as a commit of its own, with the changelog App's token, which the
-ruleset lets past, and a release pushes with it too. So the repo needs the App installed, its ID in
-an `APP_ID` variable and its private key in an `APP_PRIVATE_KEY` secret. The setup doesn't make
-those.
-
-The ruleset has to be in place before the `ci` caller lands. Until it requires `ci / ok`, `gh`
-merges Dependabot's PRs on the spot instead of waiting for CI. A run that says yes to GitHub takes
-care of that.
+ruleset lets past. A release pushes with it too, and Dependabot's PRs merge with it, so the default
+branch runs after them. The repo needs the App installed with write access to contents and pull
+requests, its ID in an `APP_ID` variable and its private key in an `APP_PRIVATE_KEY` secret. The
+setup doesn't make those.
 
 A repo's own workflow can use the setup actions here too, after its checkout, like
 `uses: LahaLuhem/dartender/actions/setup-flutter@main`. Only the default branch saves their
@@ -308,10 +306,12 @@ passes.
 |---|---|
 | `.github/workflows/ci.yml` | The checks a package repo runs on its PRs, its pushes to main and before a release, plus auto-merge for Dependabot's PRs |
 | `.github/workflows/conventions.yml` | The rules a package repo's PRs follow |
+| `.github/workflows/auto-merge.yml` | Merges a package repo's Dependabot PRs once its required checks pass |
 | `.github/workflows/publish.yml` | Publishes a package repo's tagged release to pub.dev |
 | `.github/workflows/changelog.yml` | Writes each merged PR's line in the `CHANGELOG.md` of every published package it changed |
 | `.github/workflows/release.yml` | Releases a package repo's package from its Actions tab, see [Releasing](#releasing) |
 | `.github/workflows/self-test.yml` | Dartender's own CI, weekly too |
+| `.github/workflows/self-merge.yml` | Merges dartender's own Dependabot PRs the same way |
 | `actions/detect/` | Works out what's in a repo, so `ci.yml` only runs what applies |
 | `actions/lint/` | Runs one linter from the [linterpol](https://github.com/LahaLuhem/linterpol) image |
 | `actions/check-inputs/` | Fails on a `with:` key the action or workflow behind `uses:` doesn't take |

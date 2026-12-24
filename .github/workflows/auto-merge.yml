@@ -1,0 +1,38 @@
+name: Auto-merge
+
+on:
+  workflow_call:
+    inputs:
+      app-id:
+        description: The changelog App's ID, which every package repo keeps as its APP_ID variable.
+        type: string
+        required: true
+    secrets:
+      app-private-key:
+        description: The changelog App's private key, every package repo's APP_PRIVATE_KEY secret.
+        required: true
+
+permissions: {}
+
+jobs:
+  # Every bump, majors included. The required checks decide, and a merge isn't a release.
+  dependabot:
+    name: Dependabot
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # No checkout, or the PR's code could get at the App's key.
+    steps:
+      # The App's, since a merge with GITHUB_TOKEN starts no runs on the default branch. client-id
+      # takes the App's ID too, and app-id is deprecated.
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ inputs.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+          permission-contents: write
+          permission-pull-requests: write
+      # With nothing required, gh merges on the spot instead, so a repo gets its ruleset first.
+      - env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: gh pr merge --auto --rebase "$PR_URL"

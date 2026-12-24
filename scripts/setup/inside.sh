@@ -111,5 +111,7 @@ if [[ ${answer} == true ]]; then
   "${here}/apply.sh" "${repo}"
 else
   info "Left the settings on GitHub as they are"
+  # gh merges on the spot where nothing is required.
+  info "Without the dartender ruleset, Dependabot's PRs merge before CI has passed"
 fi
 success "Done with ${repo}"
