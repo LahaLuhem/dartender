@@ -2,7 +2,8 @@
 FROM mikefarah/yq:4.55.1 AS yq
 FROM ghcr.io/jqlang/jq:1.8.2 AS jq
 FROM ghcr.io/charmbracelet/gum:v2.0.2 AS gum
-FROM dart:3.15.0-118.1.beta AS dart
+# No patch number, since with one Dependabot can bump this to a beta.
+FROM dart:3.14 AS dart
 FROM debian:13.8-slim
 
 # gh the way its docs install it on Debian, since Debian's own is years behind.

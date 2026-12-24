@@ -173,8 +173,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Same version as the spec image's, in test/Dockerfile.
-      - run: npm install --global acorn@8.19.0
+      # Same major as the spec image's, in test/Dockerfile.
+      - run: npm install --global acorn@8
       - run: scripts/ci/dcm-rules.sh lints/lib/analysis_options.yaml
 
   # Dartender's required check. Every repo runs whatever is on main, so this is the only gate.
