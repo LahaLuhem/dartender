@@ -204,19 +204,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - env:
-          RESULTS: >-
-            ci=${{ needs.ci.result }}
-            fixtures=${{ needs.fixtures.result }}
-            publish=${{ needs.publish.result }}
-            changelog=${{ needs.changelog.result }}
-            codegen=${{ needs.codegen.result }}
-            release=${{ needs.release.result }}
-            conventions=${{ needs.conventions.result }}
-            specs=${{ needs.specs.result }}
-            setup-image=${{ needs.setup-image.result }}
-            lint-rules=${{ needs.lint-rules.result }}
-            dcm-rules=${{ needs.dcm-rules.result }}
-        run: echo "$RESULTS"
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - uses: $/actions/gate
+        with:
+          needs: ${{ toJSON(needs) }}

@@ -66,7 +66,7 @@ Describe 'the gates in the workflows'
     for file in "${SHELLSPEC_PROJECT_ROOT}"/.github/workflows/*.yml; do
       jobs="$(yq -o=json .jobs "${file}")"
       jq -r --arg file "${file##*/}" '. as $jobs | to_entries[]
-        | select(.value | tostring | test("needs\\.\\*|toJSON\\(needs\\)"))
+        | select(.value | tostring | contains("toJSON(needs)"))
         | (($jobs | keys) - [.key] - ([.value.needs] | flatten)) as $forgot
         | [$file, .key] + $forgot | join(" ")' <<< "${jobs}"
     done
