@@ -41,7 +41,15 @@ Describe 'setup/callers.sh'
     The status should be success
     The output should be present
     The result of function make_call should include \
-      '--coveralls false --min_coverage 90 --coverage_excludes lib/a.dart lib/b.dart --python_min_coverage 80 --ignored_lints lint_a lint_b --codegen '
+      '--coveralls false --min_coverage 90 --coverage_excludes lib/a.dart lib/b.dart --python_min_coverage 80 --ignored_lints ["lint_a","lint_b"] --codegen '
+  End
+
+  It 'hands mason an empty list when there are no lints to ignore'
+    r="$(package_repo)"
+    When run script "${script}" true 95 '' 0 '' '' "${r}"
+    The status should be success
+    The output should be present
+    The result of function make_call should include '--ignored_lints [] '
   End
 
   Describe 'the codegen caller'

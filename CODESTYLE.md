@@ -72,6 +72,7 @@ The callers in [`bricks/callers/`](bricks/callers/), which
   as it is, `<% %>` tags and all.
 - **An optional block gets a boolean of its own, with its tags inline.** A section renders for any
   string, the empty one too, and a line holding only a tag comes out blank instead of going away.
+  An empty list renders nothing, so it needs no boolean.
 - **A list goes in as a JSON array, and comes out one item per line.** mason takes
   `--packages '["a","b"]'` as a list, and anything else as one item, a comma-separated string too.
   A `[a, b]` flow list of a workspace's packages can run past ryl's line length.

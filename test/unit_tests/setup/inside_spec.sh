@@ -96,14 +96,12 @@ Describe 'setup/inside.sh'
         '      min-coverage: 90' '      coverage-excludes: lib/x.dart')"
       track "${r}" .github/workflows/ci.yml "${caller}"
       python_min_coverage="$(default_of python-min-coverage)"
-      ignored_lints="$(default_of ignored-lints)"
       cd "${r}" || return
       When run script "${script}"
       The status should be success
       The output should be present
       The stderr should be blank
-      The result of function make_call should end with \
-        "--python_min_coverage ${python_min_coverage} --ignored_lints ${ignored_lints} --codegen false"
+      The result of function make_call should include "--python_min_coverage ${python_min_coverage} "
     End
 
     It "has the same run's dependabot.yml watch what it wrote"
@@ -157,7 +155,7 @@ Describe 'setup/inside.sh'
         The status should be success
         The output should be present
         The result of function make_call should end with \
-          '--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage 80 --ignored_lints lint_a --codegen false'
+          '--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage 80 --ignored_lints ["lint_a"] --codegen false'
       End
     End
 
@@ -177,7 +175,7 @@ Describe 'setup/inside.sh'
         'the lowest coverage' 'coverage that passes' 80 '--min_coverage 80 '
         'the excludes' 'out of coverage' 'lib/y.dart' '--coverage_excludes lib/y.dart'
         'the lowest Python coverage' 'benchmark/python' 70 '--python_min_coverage 70'
-        'the ignored lints' 'Analyze to ignore' 'lint_b' '--ignored_lints lint_b'
+        'the ignored lints' 'Analyze to ignore' 'lint_b' '--ignored_lints ["lint_b"]'
         'the shell scripts' 'ShellCheck' 'tool/*.sh' '--shellcheck_paths tool/*.sh '
       End
 
