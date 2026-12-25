@@ -24,8 +24,6 @@ Describe 'setup/callers.sh'
     grep '^mason make ' "${CALLS}" || :
   }
 
-  # By name, since callers.sh stages a copy of the brick and clears it up on the way out.
-
   It "renders dartender's brick into the repo, for the repo's default branch"
     r="$(package_repo)"
     git -C "${r}" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
@@ -42,8 +40,8 @@ Describe 'setup/callers.sh'
     When run script "${script}" false 90 'lib/a.dart lib/b.dart' 80 'lint_a lint_b' '' "${r}"
     The status should be success
     The output should be present
-    The result of function make_call should end with \
-      '--coveralls false --min_coverage 90 --coverage_excludes lib/a.dart lib/b.dart --python_min_coverage 80 --ignored_lints lint_a lint_b --codegen false'
+    The result of function make_call should include \
+      '--coveralls false --min_coverage 90 --coverage_excludes lib/a.dart lib/b.dart --python_min_coverage 80 --ignored_lints lint_a lint_b --codegen '
   End
 
   Describe 'the codegen caller'
@@ -168,7 +166,7 @@ Describe 'setup/callers.sh'
     cd "${r}" || return
     When run script "${script}" true 95 '' '' ''
     The status should be failure
-    The error should be present
+    The error should include 'Usage'
     The contents of file "${CALLS}" should equal ''
   End
 End

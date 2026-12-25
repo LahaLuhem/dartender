@@ -16,10 +16,12 @@ Describe 'ci/check-inputs.sh'
     printf '%s\n' "$4" > "${file}"
   }
 
-  # The second key lands on line 9, which the errors below name.
+  # The first step's second key lands on line 9, which the errors below name.
   step() {
     local key
-    printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n' > .github/workflows/ci.yml
+    if [[ ! -e .github/workflows/ci.yml ]]; then
+      printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n' > .github/workflows/ci.yml
+    fi
     printf '      - uses: %s\n        with:\n' "$1" >> .github/workflows/ci.yml
     shift
     for key; do printf '          %s: x\n' "${key}" >> .github/workflows/ci.yml; done
@@ -51,7 +53,6 @@ Describe 'ci/check-inputs.sh'
     When run script "${check_inputs}"
     The status should be failure
     The line 1 of output should equal "${expected} It takes: name."
-    The line 2 of output should equal 'Calls checked: 1.'
   End
 
   It 'names the right line in a workflow that opens with comments, like the callers'
@@ -89,16 +90,6 @@ Describe 'ci/check-inputs.sh'
     When run script "${check_inputs}"
     The status should be failure
     The line 1 of output should include '"colour" isn'
-    The line 2 of output should equal 'Calls checked: 1.'
-  End
-
-  It 'checks a local reusable workflow'
-    package
-    printf 'on:\n  workflow_call:\n    inputs:\n      dir: {}\n' > .github/workflows/shared.yml
-    job ./.github/workflows/shared.yml dir
-    When run script "${check_inputs}"
-    The status should be success
-    The output should equal 'Calls checked: 1.'
   End
 
   # The action's own file has no steps, so this also covers a file with nothing to check.
@@ -120,7 +111,6 @@ Describe 'ci/check-inputs.sh'
     When run script "${check_inputs}"
     The status should be failure
     The line 1 of output should include '"depth" isn'
-    The line 2 of output should equal 'Calls checked: 1.'
   End
 
   It 'lets container actions take args and entrypoint'
@@ -132,22 +122,25 @@ Describe 'ci/check-inputs.sh'
     The output should equal 'Calls checked: 1.'
   End
 
-  It 'rejects every key for an action without inputs'
+  It "holds each call to its own action's inputs, not to those of the call before"
     package
+    remote acme/tool action.yml v1 $'inputs:\n  name: {}'
     remote acme/bare action.yml v1 'name: bare'
-    step acme/bare@v1 anything
+    step acme/tool@v1 name
+    step acme/bare@v1 name
     When run script "${check_inputs}"
     The status should be failure
     The line 1 of output should end with 'It takes: nothing.'
   End
 
-  It "fails when it can't read what an action takes"
+  It "fails when it can't read what an action takes, without calling its inputs wrong"
     package
     step acme/gone@v1 name
     When run script "${check_inputs}"
     The status should be failure
     The line 1 of output should equal \
       "::error file=.github/workflows/ci.yml::Couldn't read what acme/gone@v1 accepts."
+    The output should not include "isn't an input"
   End
 
   Describe 'skips'

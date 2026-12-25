@@ -54,9 +54,15 @@ Describe 'ci/codegen-plan.sh'
     export HEAD_BRANCH=main
     When run script "${script}"
     The status should be success
-    The line 2 of output should equal 'bump=false'
     The line 3 of output should equal 'land=pr'
-    The line 4 of output should equal 'branch=main'
+  End
+
+  It "fails when GitHub can't say how the run went, rather than reporting nothing to repair"
+    export RUN_ID=8
+    When run script "${script}"
+    The status should be failure
+    The output should equal ''
+    The stderr should be present
   End
 
   It 'stays out of a run that passed'

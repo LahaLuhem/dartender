@@ -62,6 +62,15 @@ Describe 'ci/commit-conventions.sh'
     The output should include 'over 82 characters'
   End
 
+  It "fails when the PR's commits can't be read, rather than passing them unread"
+    pull_request
+    head_here
+    export BASE_SHA=0000000000000000000000000000000000000000
+    When run script "${check}"
+    The status should be failure
+    The error should be present
+  End
+
   It 'reports every problem, not just the first'
     pull_request
     subject="$(printf '%83s' '' | tr ' ' x)"

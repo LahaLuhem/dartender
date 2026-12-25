@@ -16,19 +16,8 @@ Describe 'setup/apply.sh'
     cmp -s "${dir}/sent.json" "${dir}/want.json"
   }
 
-  unset_labels() {
-    local names name
-    grep -q '^label create ' "${CALLS}" || echo 'no label was set up at all'
-    names="$(jq -r '.[].name' "${labels}")"
-    while IFS= read -r name; do
-      grep -q -- "^label create ${name} .*--force$" "${CALLS}" || echo "${name}"
-    done <<< "${names}"
-  }
-
   set_labels() {
-    local set
-    set="$(awk '/^label create / { print $3 }' "${CALLS}")"
-    sort <<< "${set}"
+    grep '^label create ' "${CALLS}" || :
   }
 
   sent_settings() {
@@ -48,13 +37,14 @@ Describe 'setup/apply.sh'
     The contents of file "${BODY}" should satisfy same_json_as "${example}"
   End
 
-  It 'updates the ruleset in place when the one by that name differs'
+  It 'puts the example ruleset over the one by that name when it differs'
     export RULESETS="${ours}"
     When run script "${apply}" owner/repo
     The status should be success
     The output should be present
     The contents of file "${CALLS}" should include 'api PUT repos/owner/repo/rulesets/42'
     The contents of file "${CALLS}" should not include 'api POST'
+    The contents of file "${BODY}" should satisfy same_json_as "${example}"
   End
 
   It 'leaves the ruleset from before dartender alone, and says to delete it'
@@ -66,18 +56,12 @@ Describe 'setup/apply.sh'
     The contents of file "${CALLS}" should not include 'rulesets/42'
   End
 
-  It 'creates every label in sem-labels.json that the repo lacks'
-    When run script "${apply}" owner/repo
-    The status should be success
-    The output should be present
-    The result of function unset_labels should be blank
-  End
-
-  It 'rewrites only the labels that are missing or differ'
+  It 'sets only the labels that are missing or differ, as sem-labels.json has them'
     LABELS="$(jq -c 'map(select(.name != "sem-skip") | {name, color, description}
       | if .name == "sem-add" then .color = "000000" else . end | . + {id: 1})' "${labels}")"
     export LABELS
-    expected="$(printf '%s\n' sem-add sem-skip)"
+    expected="$(jq -r '.[] | select(.name | IN("sem-add", "sem-skip")) | "label create \(.name) "
+      + "--repo owner/repo --color \(.color) --description \(.description) --force"' "${labels}")"
     When run script "${apply}" owner/repo
     The status should be success
     The output should be present
@@ -90,6 +74,7 @@ Describe 'setup/apply.sh'
     When run script "${apply}" owner/repo
     The status should be success
     The output should be present
+    The contents of file "${CALLS}" should include 'api PATCH repos/owner/repo'
     The result of function sent_settings should equal "${expected}"
   End
 
@@ -131,22 +116,16 @@ Describe 'setup/apply.sh'
     The contents of file "${CALLS}" should not include 'api PATCH'
   End
 
-  It 'refuses to run without a repo, before calling gh'
-    When run script "${apply}"
-    The status should be failure
-    The error should be present
-    The contents of file "${CALLS}" should equal ''
-  End
-
   Describe 'a command line it refuses before calling gh'
     Parameters
-      '--help'
-      'owner/repo --bogus'
+      'without a repo' ''
+      'with a flag' '--help'
+      'with anything after the repo' 'owner/repo --bogus'
     End
 
-    It "refuses '$1'"
+    It "refuses one $1"
       # shellcheck disable=SC2086  # split on purpose, into the arguments the row stands for
-      When run script "${apply}" $1
+      When run script "${apply}" $2
       The status should be failure
       The error should be present
       The contents of file "${CALLS}" should equal ''

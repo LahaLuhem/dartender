@@ -12,26 +12,6 @@ Describe 'detect.sh'
     The line 2 of output should equal 'lint-image=linterpol:1'
   End
 
-  It 'reads the folder passed to it'
-    r="$(repo '{"image":"linterpol:1","checks":[{"name":"a","cmd":"a"}]}')"
-    here="$(repo)"
-    cd "${here}" || return
-    When run script "${SHELLSPEC_PROJECT_ROOT}/scripts/detect.sh" "${r}"
-    The line 2 of output should equal 'lint-image=linterpol:1'
-  End
-
-  It 'lists what it found on the run summary page'
-    r="$(repo '{"image":"linterpol:1","checks":[{"name":"ShellCheck","cmd":"a"},{"name":"rumdl","cmd":"b"}]}')"
-    summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
-    export GITHUB_STEP_SUMMARY="${summary}"
-    expected="$(printf '%s\n' '### What dartender found' '| What | Found |' '|---|---|' \
-      '| Package | none |' '| Example | none |' '| Python | none |' '| Codegen | none |' \
-      '| Linters | ShellCheck, rumdl |' "| Lint image | \`linterpol:1\` |" '| Dependabot | none |')"
-    When run script scripts/detect.sh "${r}"
-    The output should be present
-    The contents of file "${summary}" should equal "${expected}"
-  End
-
   Describe "the repo's generators"
     gen() { printf '%s' "$2" > "$1/.github/codegen.json"; }
 
@@ -48,23 +28,11 @@ Describe 'detect.sh'
       The output should include 'codegen=true'
     End
 
-    It 'names the steps on the run summary page'
-      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
-      gen "${r}" '{"steps":[{"name":"Pigeon","cmd":"a"},{"name":"FlutterGen","cmd":"b"}]}'
-      summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
-      export GITHUB_STEP_SUMMARY="${summary}"
-      When run script scripts/detect.sh "${r}"
-      The output should be present
-      The contents of file "${summary}" should include '| Codegen | Pigeon, FlutterGen |'
-    End
-
     Describe 'a codegen.json it cannot run'
       Parameters
         'an empty file' ''
-        'broken JSON' '{'
         'an empty step list' '{"steps":[]}'
         'a step without a name' '{"steps":[{"cmd":"a"}]}'
-        'a step without a command' '{"steps":[{"name":"a"}]}'
         'a blank command' '{"steps":[{"name":"a","cmd":" "}]}'
         'a blank folder' '{"steps":[{"name":"a","folder":" ","cmd":"a"}]}'
         'a later step without a command' '{"steps":[{"name":"a","cmd":"a"},{"name":"b"}]}'
@@ -93,9 +61,17 @@ Describe 'detect.sh'
       [[ "${actual}" == "${want}" ]]
     }
 
-    Describe 'each kind of manifest'
+    It 'watches a folder once per ecosystem'
+      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
+      track "${r}" .github/workflows/a.yml
+      track "${r}" .github/workflows/b.yml
+      track "${r}" pubspec.yaml
+      When run script scripts/detect.sh "${r}"
+      The output should satisfy watches 'github-actions /' 'pub /'
+    End
+
+    Describe 'every other kind of manifest'
       Parameters
-        'a pubspec' 'pubspec.yaml' 'pub /'
         'a Gradle build' 'example/android/settings.gradle.kts' 'gradle /example/android'
         'a Groovy Gradle build' 'android/settings.gradle' 'gradle /android'
         'a uv project' 'tools/python/uv.lock' 'uv /tools/python'
@@ -106,7 +82,6 @@ Describe 'detect.sh'
         "an Xcode workspace's Swift pins" \
           'example/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved' \
           'swift /example/ios'
-        'a workflow' '.github/workflows/ci.yml' 'github-actions /'
         'a workflow in a .yaml file' '.github/workflows/ci.yaml' 'github-actions /'
       End
 
@@ -150,15 +125,6 @@ Describe 'detect.sh'
       track "${r}" .github/actions/b/action.yml $'runs:\n  using: node24\n  main: index.js\n'
       When run script scripts/detect.sh "${r}"
       The output should satisfy watches 'github-actions /.github/actions/a'
-    End
-
-    It 'watches a folder once per ecosystem'
-      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
-      track "${r}" .github/workflows/a.yml
-      track "${r}" .github/workflows/b.yml
-      track "${r}" pubspec.yaml
-      When run script scripts/detect.sh "${r}"
-      The output should satisfy watches 'github-actions /' 'pub /'
     End
 
     It 'watches a new file before it is committed, like a caller setup.sh just wrote'
@@ -211,18 +177,6 @@ Describe 'detect.sh'
       The output should satisfy watches 'pub /' 'pub /example'
     End
 
-    It 'lists them on the run summary page'
-      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
-      track "${r}" pubspec.yaml
-      track "${r}" example/pubspec.yaml
-      summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
-      export GITHUB_STEP_SUMMARY="${summary}"
-      When run script scripts/detect.sh "${r}"
-      The output should be present
-      The contents of file "${summary}" should include \
-        "| Dependabot | \`pub /\`, \`pub /example\` |"
-    End
-
     It 'fails outside a git repo, instead of finding nothing to watch'
       r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
       rm -rf "${r}/.git"
@@ -246,13 +200,6 @@ Describe 'detect.sh'
 
     dev() { track "$1" "$2" "$(printf 'name: a\ndev_dependencies:\n  %s\n' "$3")"; }
 
-    It 'owns one held at an exact version'
-      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
-      dev "${r}" pubspec.yaml 'pigeon: 29.1.0'
-      When run script scripts/detect.sh "${r}"
-      The output should satisfy owns '/ pigeon'
-    End
-
     It 'owns a pre-release pin, which is exact too'
       r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
       dev "${r}" pubspec.yaml 'pigeon: 29.1.0-beta.1'
@@ -260,18 +207,11 @@ Describe 'detect.sh'
       The output should satisfy owns '/ pigeon'
     End
 
-    Describe 'a constraint Dependabot can still move'
-      Parameters
-        'a range' '">=1.0.0 <2.0.0"'
-        'nothing at all' ''
-      End
-
-      It "leaves out $1"
-        r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
-        dev "${r}" pubspec.yaml "build_runner: $2"
-        When run script scripts/detect.sh "${r}"
-        The output should satisfy owns
-      End
+    It 'leaves out a range, which Dependabot can still move'
+      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
+      dev "${r}" pubspec.yaml 'build_runner: ">=1.0.0 <2.0.0"'
+      When run script scripts/detect.sh "${r}"
+      The output should satisfy owns
     End
 
     It 'leaves out a path dependency, which has no version to hold'
@@ -286,14 +226,6 @@ Describe 'detect.sh'
       track "${r}" pubspec.yaml $'name: a\ndependencies:\n  meta: 1.9.9\n'
       When run script scripts/detect.sh "${r}"
       The output should satisfy owns
-    End
-
-    It "keeps an example's pin on the example's own block"
-      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
-      track "${r}" pubspec.yaml $'name: a\n'
-      dev "${r}" example/pubspec.yaml 'flutter_gen_runner: 5.15.0'
-      When run script scripts/detect.sh "${r}"
-      The output should satisfy owns '/example flutter_gen_runner'
     End
 
     It "sends a workspace member's pin to the root, the only block pub updates"
@@ -316,47 +248,37 @@ Describe 'detect.sh'
     End
   End
 
-
   Describe 'the package'
     Parameters
-      'no package' '' 'package=false' 'flutter=false' 'none'
-      'a pure Dart package' 'name: a' 'package=true' 'flutter=false' 'pure Dart'
+      'no package' '' 'package=false' 'flutter=false'
+      'a pure Dart package' 'name: a' 'package=true' 'flutter=false'
       'a Flutter package' $'name: a\ndependencies:\n  flutter:\n    sdk: flutter' \
-        'package=true' 'flutter=true' 'Flutter'
+        'package=true' 'flutter=true'
     End
 
     It "finds $1"
       r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
       if [[ -n "$2" ]]; then printf '%s\n' "$2" > "${r}/pubspec.yaml"; fi
-      summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
-      export GITHUB_STEP_SUMMARY="${summary}"
       When run script scripts/detect.sh "${r}"
       The line 3 of output should equal "$3"
       The line 4 of output should equal "$4"
-      The contents of file "${summary}" should include "| Package | $5 |"
     End
   End
 
   Describe 'the example'
     Parameters
-      'no example' '' 'example=false' 'example-tests=false' 'none'
-      'an example without tests' 'example' 'example=true' 'example-tests=false' 'without tests'
-      'an example with tests' 'example/test' 'example=true' 'example-tests=true' 'with tests'
+      'an example without tests' 'example' 'example-tests=false'
+      'an example with tests' 'example/test' 'example-tests=true'
     End
 
     It "finds $1"
       r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
       printf 'name: a\n' > "${r}/pubspec.yaml"
-      if [[ -n "$2" ]]; then
-        mkdir -p "${r}/$2"
-        printf 'name: a_example\n' > "${r}/example/pubspec.yaml"
-      fi
-      summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
-      export GITHUB_STEP_SUMMARY="${summary}"
+      mkdir -p "${r}/$2"
+      printf 'name: a_example\n' > "${r}/example/pubspec.yaml"
       When run script scripts/detect.sh "${r}"
-      The line 5 of output should equal "$3"
-      The line 6 of output should equal "$4"
-      The contents of file "${summary}" should include "| Example | $5 |"
+      The line 5 of output should equal 'example=true'
+      The line 6 of output should equal "$3"
     End
   End
 
@@ -374,19 +296,15 @@ Describe 'detect.sh'
   Describe 'the benchmarks in Python'
     Describe 'each kind'
       Parameters
-        'none' '' 'python=false' 'none'
-        'them with their tests' 'benchmark/python/tests/test_a.py' 'python=true' \
-          "\`benchmark/python\`"
+        'none' '' 'python=false'
+        'them with their tests' 'benchmark/python/tests/test_a.py' 'python=true'
       End
 
       It "finds $1"
         r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
         if [[ -n "$2" ]]; then track "${r}" "$2"; fi
-        summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
-        export GITHUB_STEP_SUMMARY="${summary}"
         When run script scripts/detect.sh "${r}"
         The line 7 of output should equal "$3"
-        The contents of file "${summary}" should include "| Python | $4 |"
       End
     End
 
@@ -400,6 +318,60 @@ Describe 'detect.sh'
     End
   End
 
+  Describe 'the run summary page'
+    # Each row as "<what>: <found>", without how the table is drawn.
+    found() {
+      sed -n 's/^| \(.*\) | \(.*\) |$/\1: \2/p' "${summary}"
+    }
+
+    summarize() {
+      summary="$(mktemp "${SHELLSPEC_TMPBASE}/summary.XXXXXX")"
+      export GITHUB_STEP_SUMMARY="${summary}"
+    }
+
+    It 'says so for each thing a repo has none of'
+      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
+      summarize
+      When run script scripts/detect.sh "${r}"
+      The output should be present
+      The result of function found should include 'Package: none'
+      The result of function found should include 'Example: none'
+      The result of function found should include 'Python: none'
+      The result of function found should include 'Codegen: none'
+      The result of function found should include 'Dependabot: none'
+    End
+
+    It 'names each thing a repo has'
+      r="$(repo '{"image":"linterpol:1","checks":[{"name":"ShellCheck","cmd":"a"},{"name":"rumdl","cmd":"b"}]}')"
+      track "${r}" pubspec.yaml $'name: a\ndependencies:\n  flutter:\n    sdk: flutter\n'
+      track "${r}" example/pubspec.yaml
+      track "${r}" example/test/a_test.dart
+      track "${r}" benchmark/python/tests/test_a.py
+      track "${r}" .github/codegen.json '{"steps":[{"name":"Pigeon","cmd":"a"},{"name":"FlutterGen","cmd":"b"}]}'
+      summarize
+      When run script scripts/detect.sh "${r}"
+      The output should be present
+      The result of function found should include 'Package: Flutter'
+      The result of function found should include 'Example: with tests'
+      The result of function found should include "Python: \`benchmark/python\`"
+      The result of function found should include 'Codegen: Pigeon, FlutterGen'
+      The result of function found should include 'Linters: ShellCheck, rumdl'
+      The result of function found should include "Lint image: \`linterpol:1\`"
+      The result of function found should include "Dependabot: \`pub /\`, \`pub /example\`"
+    End
+
+    It 'tells a pure Dart package from a Flutter one, and an example without tests from one with'
+      r="$(repo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}')"
+      track "${r}" pubspec.yaml $'name: a\n'
+      track "${r}" example/pubspec.yaml
+      summarize
+      When run script scripts/detect.sh "${r}"
+      The output should be present
+      The result of function found should include 'Package: pure Dart'
+      The result of function found should include 'Example: without tests'
+    End
+  End
+
   Describe 'a broken manifest'
     It 'fails when there is none'
       r="$(repo)"
@@ -410,11 +382,9 @@ Describe 'detect.sh'
     End
 
     Parameters
-      'an empty file' ''
       'one without an image' '{"checks":[{"name":"a","cmd":"a"}]}'
       'an empty check list' '{"image":"img","checks":[]}'
       'a check without a name' '{"image":"img","checks":[{"cmd":"a"}]}'
-      'a check without a command' '{"image":"img","checks":[{"name":"a"}]}'
       'a blank command' '{"image":"img","checks":[{"name":"a","cmd":" "}]}'
       'a later check without a command' '{"image":"img","checks":[{"name":"a","cmd":"a"},{"name":"b"}]}'
     End

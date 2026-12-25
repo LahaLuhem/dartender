@@ -15,13 +15,6 @@ Describe 'ci/packages.sh'
     printf 'name: %s\n%s' "$1" "${3-}" > "${repo}/$2/pubspec.yaml"
   }
 
-  It 'lists a single package as the root, publishing'
-    pubspec a .
-    pub_lists a:.
-    When run script "${script}" "${repo}"
-    The output should equal "$(printf 'a\t.\ttrue')"
-  End
-
   It "lists a workspace's root first, then each member by its folder, and whether each publishes"
     pubspec w . $'publish_to: none\n'
     pubspec a packages/a

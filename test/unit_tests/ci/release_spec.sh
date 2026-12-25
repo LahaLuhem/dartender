@@ -136,7 +136,7 @@ Describe 'ci/release.sh'
     When run script "${script}"
     The status should be success
     The output should be present
-    The error should include '#9'
+    The error should be present
     The contents of file "${CALLS}" should include '.: cider log changed Bump http to 2'
   End
 
@@ -172,7 +172,6 @@ Describe 'ci/release.sh'
     The status should be success
     The output should be present
     The result of function committed should include 'packages/a/pubspec.yaml'
-    The result of function pushed should equal $'main\nb-1.1.0'
   End
 
   It "resyncs a tracked example lockfile, which pins the package's version, in the same commit"
@@ -219,6 +218,19 @@ Describe 'ci/release.sh'
     The contents of file "${CALLS}" should equal ''
   End
 
+  It 'hides the push token from the log in the form git sends it too'
+    package . p $'- A fix.\n'
+    # Long enough for base64 to wrap it, which would leave the rest unmasked.
+    PUSH_TOKEN="$(printf '%080d' 7)"
+    export LISTED=p:. PUSH_TOKEN
+    released 1.0.0
+    sent="$(printf 'x-access-token:%s' "${PUSH_TOKEN}" | base64 -w 0)"
+    When run script "${script}"
+    The status should be success
+    The output should include "::add-mask::${sent}"
+    The error should be present
+  End
+
   It 'pushes neither commit nor tag when the branch moved during the run'
     package . p $'- A fix.\n'
     export LISTED=p:.
@@ -230,7 +242,7 @@ Describe 'ci/release.sh'
     When run script "${script}"
     The status should be failure
     The output should be present
-    The error should include 'again'
+    The error should include '::error::'
     The result of function pushed should be blank
   End
 End

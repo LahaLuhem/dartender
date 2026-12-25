@@ -27,6 +27,14 @@ Describe 'ci/changelog-packages.sh'
     The output should equal '.'
   End
 
+  It 'gives no line when the PR changed no files'
+    pubspec a .
+    pub_lists a:.
+    Data ''
+    When run script "${script}"
+    The output should equal ''
+  End
+
   It 'gives the line to each package the PR changed'
     pubspec w . $'publish_to: none\n'
     pubspec a packages/a

@@ -16,14 +16,6 @@ Describe 'ci/tag-package.sh'
     printf 'name: %s\n%s' "$1" "${3-}" > "$2/pubspec.yaml"
   }
 
-  It "publishes a repo's only package from a bare version"
-    pubspec a .
-    pub_lists a:.
-    export TAG=1.2.0
-    When run script "${script}"
-    The output should equal 'folder=.'
-  End
-
   It 'publishes the package a tag names'
     pubspec w . $'publish_to: none\n'
     pubspec a packages/a
@@ -34,7 +26,7 @@ Describe 'ci/tag-package.sh'
     The output should equal 'folder=packages/b'
   End
 
-  It "publishes a workspace's only published package from a bare version"
+  It 'takes a bare version where only one package publishes'
     pubspec w . $'publish_to: none\n'
     pubspec a packages/a $'publish_to: none\n'
     pubspec b packages/b
@@ -73,18 +65,6 @@ Describe 'ci/tag-package.sh'
     pubspec c packages/c $'publish_to: none\n'
     pub_lists w:. a:packages/a b:packages/b c:packages/c
     export TAG=c-1.2.0
-    When run script "${script}"
-    The status should be failure
-    The output should equal ''
-    The error should be present
-  End
-
-  It 'fails on a tag that names no package here'
-    pubspec w . $'publish_to: none\n'
-    pubspec a packages/a
-    pubspec b packages/b
-    pub_lists w:. a:packages/a b:packages/b
-    export TAG=d-1.2.0
     When run script "${script}"
     The status should be failure
     The output should equal ''

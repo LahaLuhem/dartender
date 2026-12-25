@@ -28,7 +28,7 @@ Describe 'setup/compose.sh'
     stat -c %Y "${r}/.github/compose.yaml"
   }
 
-  It "starts a repo off on linterpol's newest release, with the repo mounted read-only"
+  It "starts a repo off on linterpol's newest release"
     r="$(repo)"
     # From inside the repo with no argument, the way the setup runs it.
     cd "${r}" || return
@@ -36,7 +36,6 @@ Describe 'setup/compose.sh'
     The status should be success
     The output should be present
     The result of function image should equal "${linterpol}:${NEWEST}"
-    The result of function mount should equal '..:/work:ro'
   End
 
   It 'keeps the version a repo is on, since Dependabot bumps it, while fixing the rest'

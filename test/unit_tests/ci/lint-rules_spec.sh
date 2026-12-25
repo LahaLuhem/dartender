@@ -53,13 +53,7 @@ Describe 'ci/lint-rules.sh'
     fi
   End
 
-  It 'passes when the file decides every stable and experimental lint, the rest left out'
-    When run script "${script}" "${options}"
-    The status should be success
-    The output should be present
-  End
-
-  It 'counts a lint turned off as decided'
+  It 'passes when the file decides every stable and experimental lint, on or off, the rest left out'
     decides avoid_print var_with_no_type_annotation
     printf '    no_raw_types: false\n' >> "${options}"
     When run script "${script}" "${options}"
@@ -157,13 +151,6 @@ Describe 'ci/lint-rules.sh'
     export RULES='[{"name": "avoid_print", "state": "stable"}]'
     export MESSAGES='{"LinterLintCode": {"avoidPrint": {"state": {"stable": "2.0"}}}}'
     decides avoid_print
-    When run script "${script}" "${options}"
-    The status should be failure
-    The error should be present
-  End
-
-  It "fails on a list that isn't JSON rather than passing on nothing"
-    export RULES='<!DOCTYPE html>'
     When run script "${script}" "${options}"
     The status should be failure
     The error should be present

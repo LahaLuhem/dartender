@@ -16,8 +16,3 @@ pub_outdated() {
   ADDED="$(mktemp "${SHELLSPEC_TMPBASE}/added.XXXXXX")"
   export ADDED
 }
-
-# One "<folder> pub add dev:<package>:<version>" line per bump, in the order they ran.
-pub_added() {
-  cat "${ADDED}"
-}

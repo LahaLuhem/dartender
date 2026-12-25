@@ -19,29 +19,21 @@ Describe 'ci/gate.sh'
     The output should be present
   End
 
-  Describe 'a job that ended any other way'
-    Parameters
-      # What GitHub returns when no runner takes the job, which its docs leave out.
-      abandoned
-      something-new
-    End
-
-    It "fails the gate on $1"
-      NEEDS="$(needs "$1")"
-      export NEEDS
-      When run script "${check}"
-      The status should be failure
-      The output should be present
-    End
+  It "fails on a result it doesn't know"
+    NEEDS="$(needs something-new)"
+    export NEEDS
+    When run script "${check}"
+    The status should be failure
+    The output should be present
   End
 
   It 'lists how each job ended, so the log says which one stopped it'
-    NEEDS="$(needs abandoned)"
+    NEEDS="$(needs failure)"
     export NEEDS
     When run script "${check}"
     The status should be failure
     The line 1 of output should equal 'plan=success'
-    The line 2 of output should equal 'lint=abandoned'
+    The line 2 of output should equal 'lint=failure'
   End
 
   Describe 'a gate with no job to judge'

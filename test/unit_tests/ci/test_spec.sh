@@ -35,14 +35,6 @@ Describe 'ci/test.sh'
     if [[ -d test ]]; then printf '%s\n' "$@"; else echo 'No test folder found in .'; fi
   End
 
-  It 'tests a single package from its root, reporting on its lib'
-    package a . lib test
-    pub_lists a:.
-    expected="$(command_with --report-on=lib test)"
-    When run script "${script}"
-    The output should equal "${expected}"
-  End
-
   It "tests a workspace's packages in one run, reporting on each lib there is"
     package w . test
     package a packages/a lib test
@@ -58,10 +50,8 @@ Describe 'ci/test.sh'
   It 'tests a workspace whose root has no test folder of its own'
     package w .
     package a packages/a lib test
-    package b packages/b lib test
-    pub_lists w:. a:packages/a b:packages/b
-    expected="$(command_with --report-on=packages/a/lib packages/a/test \
-      --report-on=packages/b/lib packages/b/test)"
+    pub_lists w:. a:packages/a
+    expected="$(command_with --report-on=packages/a/lib packages/a/test)"
     When run script "${script}"
     The output should equal "${expected}"
   End

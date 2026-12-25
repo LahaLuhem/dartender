@@ -21,7 +21,7 @@ Describe 'ci/branch-name.sh'
   Describe "a branch that doesn't"
     Parameters
       'hotfix/#5-crash'
-      'Feature/#12-dark-mode'
+      'wip/feature/#12-dark-mode'
       'feature/12-dark-mode'
       'feature/#dark-mode'
       'feature/#12'
@@ -32,7 +32,7 @@ Describe 'ci/branch-name.sh'
       export BRANCH="$1"
       When run script "${check}"
       The status should be failure
-      The output should include "Branch '$1'"
+      The output should include "$1"
     End
   End
 End

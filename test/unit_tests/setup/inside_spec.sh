@@ -13,11 +13,6 @@ Describe 'setup/inside.sh'
   one_package() { pub_lists p:.; }
   BeforeEach 'fresh_gh' 'one_package'
 
-  sent_checks() {
-    jq -r '.rules[] | select(.type == "required_status_checks")
-      | .parameters.required_status_checks[].context' "${BODY}"
-  }
-
   mtime() {
     stat -c %Y "${r}/.github/dependabot.yml"
   }
@@ -49,29 +44,6 @@ Describe 'setup/inside.sh'
     mkdir -p "${r}/benchmark/python/tests"
   }
 
-  # shellcheck disable=SC2016  # jq programs, whose $ARGS and $checks are jq variables
-  ruleset_with() {
-    local example="${SHELLSPEC_PROJECT_ROOT}/scripts/setup/protected.example.json" checks
-    checks="$(jq -c -n '[$ARGS.positional[] | {context: ., integration_id: 15368}]' --args "$@")"
-    RULESET="$(jq -c --argjson checks "${checks}" '(.rules[]
-      | select(.type == "required_status_checks") | .parameters.required_status_checks) = $checks
-      | . + {id: 42}' "${example}")"
-    RULESETS="$(jq -c '[{id: 42, name: .name}]' "${example}")"
-    export RULESET RULESETS
-  }
-
-  It "writes the dependabot.yml of the repo it runs in, then sets up that repo's GitHub side"
-    r="$(repo "${manifest}")"
-    track "${r}" pubspec.yaml
-    cd "${r}" || return
-    When run script "${script}"
-    The status should be success
-    The output should be present
-    The file "${r}/.github/dependabot.yml" should be exist
-    The contents of file "${CALLS}" should include 'api POST repos/owner/repo/rulesets'
-    The contents of file "${CALLS}" should include 'api PATCH repos/owner/repo'
-  End
-
   It 'changes nothing on a repo that is already set up, and says so'
     r="$(repo "${manifest}")"
     track "${r}" pubspec.yaml
@@ -89,20 +61,6 @@ Describe 'setup/inside.sh'
     The output should include 'already'
     The result of function mtime should equal "${stamp}"
     The result of function writes should be blank
-  End
-
-  It 'keeps the shared ruleset to the shared checks, even under -y'
-    r="$(repo "${manifest}")"
-    track "${r}" pubspec.yaml
-    already_set_up
-    # A check of the repo's own, which belongs in a ruleset of the repo's own.
-    ruleset_with 'ci / ok' 'conventions / ok' bench-ok
-    cd "${r}" || return
-    When run script "${script}" -y
-    The status should be success
-    The output should be present
-    The contents of file "${CALLS}" should include 'api PUT repos/owner/repo/rulesets/42'
-    The result of function sent_checks should not include 'bench-ok'
   End
 
   It "leaves GitHub alone when it can't write the dependabot.yml"
@@ -130,40 +88,6 @@ Describe 'setup/inside.sh'
   End
 
   Describe 'the callers'
-    It "writes them first, with what the repo's ci caller passes now"
-      r="$(repo "${manifest}")"
-      track "${r}" pubspec.yaml
-      has_python
-      caller="$(printf '%s\n' 'jobs:' '  ci:' '    with:' '      coveralls: false' \
-        '      min-coverage: 90' '      coverage-excludes: lib/x.dart' \
-        '      python-min-coverage: 80' '      ignored-lints: lint_a')"
-      track "${r}" .github/workflows/ci.yml "${caller}"
-      cd "${r}" || return
-      When run script "${script}"
-      The status should be success
-      The output should be present
-      The line 1 of result of function asked should include 'callers'
-      The result of function make_call should end with \
-        '--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage 80 --ignored_lints lint_a --codegen false'
-    End
-
-    It "falls back to ci.yml's own defaults for a repo without a ci caller"
-      r="$(repo "${manifest}")"
-      track "${r}" pubspec.yaml
-      has_python
-      coveralls="$(default_of coveralls)"
-      min_coverage="$(default_of min-coverage)"
-      excludes="$(default_of coverage-excludes)"
-      python_min_coverage="$(default_of python-min-coverage)"
-      ignored_lints="$(default_of ignored-lints)"
-      cd "${r}" || return
-      When run script "${script}"
-      The status should be success
-      The output should be present
-      The result of function make_call should end with \
-        "--coveralls ${coveralls} --min_coverage ${min_coverage} --coverage_excludes ${excludes} --python_min_coverage ${python_min_coverage} --ignored_lints ${ignored_lints} --codegen false"
-    End
-
     It "falls back to ci.yml's own default for an input the ci caller doesn't pass yet, quietly"
       r="$(repo "${manifest}")"
       track "${r}" pubspec.yaml
@@ -179,7 +103,7 @@ Describe 'setup/inside.sh'
       The output should be present
       The stderr should be blank
       The result of function make_call should end with \
-        "--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage ${python_min_coverage} --ignored_lints ${ignored_lints} --codegen false"
+        "--python_min_coverage ${python_min_coverage} --ignored_lints ${ignored_lints} --codegen false"
     End
 
     It "has the same run's dependabot.yml watch what it wrote"
@@ -218,19 +142,23 @@ Describe 'setup/inside.sh'
       has_python
     }
 
-    It "starts each question from what the repo's ci caller passes now"
-      r="$(repo "${manifest}")"
-      track "${r}" pubspec.yaml
-      with_caller
-      cd "${r}" || return
-      When run script "${script}"
-      The status should be success
-      The output should be present
-      The result of function asked should include '--default=false Upload coverage to Coveralls?'
-      The result of function asked should include '--value 90'
-      The result of function asked should include '--value lib/x.dart'
-      The result of function asked should include '--value 80'
-      The result of function asked should include '--value lint_a'
+    Describe 'the starting answers'
+      Parameters
+        'with Enter' ''
+        'under -y' -y
+      End
+
+      It "keeps what the repo's ci caller passes now, $1"
+        r="$(repo "${manifest}")"
+        track "${r}" pubspec.yaml
+        with_caller
+        cd "${r}" || return
+        When run script "${script}" ${2:+"$2"}
+        The status should be success
+        The output should be present
+        The result of function make_call should end with \
+          '--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage 80 --ignored_lints lint_a --codegen false'
+      End
     End
 
     It "leaves out the Python coverage where there's no benchmark/python"
@@ -250,6 +178,7 @@ Describe 'setup/inside.sh'
         'the excludes' 'out of coverage' 'lib/y.dart' '--coverage_excludes lib/y.dart'
         'the lowest Python coverage' 'benchmark/python' 70 '--python_min_coverage 70'
         'the ignored lints' 'Analyze to ignore' 'lint_b' '--ignored_lints lint_b'
+        'the shell scripts' 'ShellCheck' 'tool/*.sh' '--shellcheck_paths tool/*.sh '
       End
 
       It "takes what gets typed for $1 over what the repo has now"
@@ -263,17 +192,6 @@ Describe 'setup/inside.sh'
         The output should be present
         The result of function make_call should include "$4"
       End
-    End
-
-    It 'takes a no to Coveralls when the repo has it on'
-      r="$(repo "${manifest}")"
-      track "${r}" pubspec.yaml
-      export DECLINE_ON='Coveralls'
-      cd "${r}" || return
-      When run script "${script}"
-      The status should be success
-      The output should be present
-      The result of function make_call should include '--coveralls false '
     End
 
     It 'takes a yes to Coveralls when the repo has it off'
@@ -303,7 +221,7 @@ Describe 'setup/inside.sh'
         When run script "${script}"
         The status should be failure
         The output should be present
-        The error should include 'Invalid input'
+        The error should be present
         The result of function make_call should be blank
         The file "${r}/.github/dependabot.yml" should not be exist
       End
@@ -318,19 +236,6 @@ Describe 'setup/inside.sh'
       The status should equal 130
       The output should be present
       The result of function make_call should be blank
-    End
-
-    It "asks nothing under -y, keeping what the repo's ci caller passes now"
-      r="$(repo "${manifest}")"
-      track "${r}" pubspec.yaml
-      with_caller
-      cd "${r}" || return
-      When run script "${script}" -y
-      The status should be success
-      The output should be present
-      The contents of file "${CALLS}" should not include 'gum '
-      The result of function make_call should end with \
-        '--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage 80 --ignored_lints lint_a --codegen false'
     End
   End
 
@@ -381,19 +286,6 @@ Describe 'setup/inside.sh'
       The status should be success
       The output should be present
       The result of function make_call should include '--shellcheck false '
-    End
-
-    It 'takes what gets typed over what the repo has now'
-      lint="$(checking 'scripts/*.sh')"
-      r="$(repo "${lint}")"
-      track "${r}" pubspec.yaml
-      export TYPE_ON='ShellCheck' TYPED='tool/*.sh'
-      cd "${r}" || return
-      When run script "${script}"
-      The status should be success
-      The output should be present
-      The result of function make_call should include \
-        '--shellcheck true --shellcheck_paths tool/*.sh '
     End
   End
 

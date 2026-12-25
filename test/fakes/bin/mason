@@ -26,4 +26,6 @@ case "${MASON_RC}" in
     ;;
   *) echo "mason stand-in failed" >&2 ;;
 esac
+# Like mason, which only tells a change apart when asked to.
+if [[ ${MASON_RC} == 70 && " $* " != *' --set-exit-if-changed '* ]]; then exit 0; fi
 exit "${MASON_RC}"

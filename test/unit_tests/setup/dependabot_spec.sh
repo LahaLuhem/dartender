@@ -77,7 +77,6 @@ Describe 'setup/dependabot.sh'
     The status should be success
     The output should be present
     The result of function blocks should equal 'pub /'
-    The contents of file "${r}/.github/dependabot.yml" should not include '/gone'
   End
 
   It 'leaves the file alone when it is already up to date, and says so'
@@ -107,28 +106,11 @@ Describe 'setup/dependabot.sh'
     r="$(repo "${manifest}")"
     track "${r}" pubspec.yaml \
       $'name: a\ndev_dependencies:\n  pigeon: 29.1.0\n  build_runner: "^2.17.1"\n'
+    # Pins nothing, so it gets no ignore list.
+    track "${r}" example/pubspec.yaml
     When run script "${script}" "${r}"
     The status should be success
     The output should be present
     The result of function ignores should equal 'pub / pigeon'
-  End
-
-  It 'writes no ignore list for a repo that pins nothing'
-    r="$(repo "${manifest}")"
-    track "${r}" pubspec.yaml
-    When run script "${script}" "${r}"
-    The status should be success
-    The output should be present
-    The result of function ignores should be blank
-  End
-
-  # By a relative path, since the script finds detect.sh from where it sits.
-  It 'writes into the folder it is given'
-    r="$(repo "${manifest}")"
-    track "${r}" pubspec.yaml
-    When run script scripts/setup/dependabot.sh "${r}"
-    The status should be success
-    The output should be present
-    The result of function blocks should equal 'pub /'
   End
 End

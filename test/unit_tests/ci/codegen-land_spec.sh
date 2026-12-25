@@ -21,20 +21,21 @@ Describe 'ci/codegen-land.sh'
     cd "${checkout}" || return
     export LAND=push BRANCH=main BUMP_BRANCH=codegen/generator-bumps REPO=owner/repo \
       MARKER='Codegen regen' AUTHOR_NAME='app[bot]' AUTHOR_EMAIL='app[bot]@example.com' \
-      GH_TOKEN=app-token DRY_RUN=false OPEN=0
+      GH_TOKEN=app-token DRY_RUN=false OPEN='[]'
   }
   BeforeEach 'setup'
 
+  # Like gh without a terminal, it fails when the title, the body or the merge method is missing.
   Mock gh
     case "$*" in
-      'pr list --repo owner/repo --head codegen/generator-bumps '*)
-        echo "${OPEN}"
+      'pr list --repo owner/repo --head codegen/generator-bumps '*' --json number --jq '*)
+        jq -r "${!#}" <<< "${OPEN}"
         ;;
-      'pr create '*)
+      'pr create --repo owner/repo '*' --title '*' --body '*)
         echo "$*" >> "${PR}"
         echo https://github.com/owner/repo/pull/1
         ;;
-      'pr merge codegen/generator-bumps --repo owner/repo '*)
+      'pr merge codegen/generator-bumps --repo owner/repo '*'--rebase')
         echo "$*" >> "${PR}"
         ;;
       *)
@@ -56,18 +57,9 @@ Describe 'ci/codegen-land.sh'
     When run script "${script}"
     The status should be success
     The output should include 'nothing to land'
-    The result of function opened should be blank
   End
 
-  It 'pushes the regen onto the branch it came from'
-    drifted
-    When run script "${script}"
-    The status should be success
-    The output should include 'Pushed the regen onto main.'
-    The result of function author should equal 'app[bot] <app[bot]@example.com>'
-  End
-
-  It "pushes onto the PR's own branch, not the default one"
+  It "pushes the regen onto the PR's own branch, not the default one, and opens no other PR"
     drifted
     export BRANCH=dependabot/pub/pigeon
     When run script "${script}"
@@ -75,6 +67,24 @@ Describe 'ci/codegen-land.sh'
     The output should include 'dependabot/pub/pigeon'
     The result of function pr_branch_subject should equal 'Codegen regen'
     The result of function subject should equal 'First'
+    The result of function opened should be blank
+  End
+
+  It 'commits as the App'
+    drifted
+    When run script "${script}"
+    The status should be success
+    The output should be present
+    The result of function author should equal 'app[bot] <app[bot]@example.com>'
+  End
+
+  It "fails when the push doesn't land"
+    drifted
+    git remote set-url origin "${remote}.gone"
+    When run script "${script}"
+    The status should be failure
+    The output should not include 'Pushed'
+    The error should be present
   End
 
   # So a [skip ci] shows too, which would keep the checks from running again.
@@ -126,12 +136,16 @@ Describe 'ci/codegen-land.sh'
       The result of function subject should equal 'First'
     End
 
-    It 'adds no second PR when last week is still open'
+    It "replaces last week's bump while its PR is still open, and adds no second one"
+      git -c user.name=spec -c user.email=spec@example.com commit -q --allow-empty -m 'Last week'
+      git push -q origin HEAD:refs/heads/codegen/generator-bumps
+      git reset -q --hard HEAD~1
       bumping
-      export OPEN=1
+      export OPEN='[{"number": 1}]'
       When run script "${script}"
       The status should be success
       The output should include 'already open'
+      The result of function bump_subject should equal 'Codegen regen'
       The result of function opened should be blank
     End
   End

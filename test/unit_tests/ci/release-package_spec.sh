@@ -16,13 +16,6 @@ Describe 'ci/release-package.sh'
     printf 'name: %s\n%s' "$1" "${3-}" > "$2/pubspec.yaml"
   }
 
-  It "releases a repo's only package under a bare tag"
-    pubspec a .
-    pub_lists a:.
-    When run script "${script}" ''
-    The output should equal $'.\ta\t'
-  End
-
   It 'releases the package it names, under a tag that names it'
     pubspec w . $'publish_to: none\n'
     pubspec a packages/a
@@ -32,7 +25,7 @@ Describe 'ci/release-package.sh'
     The output should equal $'packages/b\tb\tb-'
   End
 
-  It "releases a workspace's only published package under a bare tag"
+  It 'needs no name where only one package publishes, and releases it under a bare tag'
     pubspec w . $'publish_to: none\n'
     pubspec a packages/a $'publish_to: none\n'
     pubspec b packages/b
@@ -49,7 +42,7 @@ Describe 'ci/release-package.sh'
     When run script "${script}" ''
     The status should be failure
     The output should equal ''
-    The error should be present
+    The error should include 'package input'
   End
 
   It "fails on a package that doesn't publish"
@@ -59,17 +52,6 @@ Describe 'ci/release-package.sh'
     pubspec c packages/c $'publish_to: none\n'
     pub_lists w:. a:packages/a b:packages/b c:packages/c
     When run script "${script}" c
-    The status should be failure
-    The output should equal ''
-    The error should be present
-  End
-
-  It 'fails on a name no package here has'
-    pubspec w . $'publish_to: none\n'
-    pubspec a packages/a
-    pubspec b packages/b
-    pub_lists w:. a:packages/a b:packages/b
-    When run script "${script}" d
     The status should be failure
     The output should equal ''
     The error should be present

@@ -20,9 +20,10 @@ Describe 'setup/setup.sh'
     The status should be success
     The output should be present
     The line 1 of contents of file "${CALLS}" should start with 'docker build '
+    The line 1 of contents of file "${CALLS}" should include ' --tag dartender-setup '
     The result of function run_call should include "--volume ${r}:/repo --workdir /repo"
     The result of function run_call should include "--volume ${SHELLSPEC_PROJECT_ROOT}:/dartender"
-    The result of function run_call should include ' /dartender/scripts/setup/inside.sh'
+    The result of function run_call should include ' dartender-setup /dartender/scripts/setup/inside.sh'
   End
 
   It "hands the container the admin's GitHub token, keeping it off docker's command line"

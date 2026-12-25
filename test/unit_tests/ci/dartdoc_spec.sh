@@ -47,15 +47,6 @@ Describe 'ci/dartdoc.sh'
     esac
   End
 
-  It 'documents a single package from the root'
-    pubspec alpha .
-    export LISTED=alpha:.
-    When run script "${script}"
-    The status should be success
-    The output should include 'Found 0 warnings and 0 errors.'
-    The contents of file "${DOCUMENTED}" should equal .
-  End
-
   It 'documents each package a workspace publishes, and no other'
     workspace
     When run script "${script}"

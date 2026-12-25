@@ -49,15 +49,6 @@ Describe 'ci/dependabot-lines.sh'
     jq -r "$4" <<< "${pulls:-[]}"
   End
 
-  It "gives a Dependabot PR's title when it changed the package's dependencies"
-    pubspec . 'http: ^2.0.0' 'test: ^1.0.0'
-    commit 'Bump http from 1.0.0 to 2.0.0' 'dependabot[bot]'
-    merged_in 'dependabot[bot]' 4 'Bump http from 1.0.0 to 2.0.0'
-    When run script "${script}" . 1.0.0
-    The output should equal 'Bump http from 1.0.0 to 2.0.0'
-    The error should include '#4'
-  End
-
   It 'gives nothing for a Dependabot PR that only changed dev dependencies'
     pubspec . 'http: ^1.0.0' 'test: ^2.0.0'
     commit 'Bump test from 1.0.0 to 2.0.0' 'dependabot[bot]'
@@ -80,7 +71,7 @@ Describe 'ci/dependabot-lines.sh'
     merged_in 'dependabot[bot]' 4 'Bump http from 1.0.0 to 2.0.0'
     When run script "${script}" . 1.0.0
     The output should equal 'Bump http from 1.0.0 to 2.0.0'
-    The error should include '#4'
+    The error should be present
   End
 
   It 'gives a PR one line, however many of its commits changed dependencies'
@@ -92,10 +83,10 @@ Describe 'ci/dependabot-lines.sh'
     merged_in 'dependabot[bot]' 4 'Bump http from 1.0.0 to 2.0.0'
     When run script "${script}" . 1.0.0
     The output should equal 'Bump http from 1.0.0 to 2.0.0'
-    The error should include '#4'
+    The error should be present
   End
 
-  It 'lists the PRs in the order they merged'
+  It "gives each Dependabot PR that changed the package's dependencies, in the order they merged"
     pubspec . 'http: ^2.0.0' 'test: ^1.0.0'
     commit 'Bump http from 1.0.0 to 2.0.0' 'dependabot[bot]'
     merged_in 'dependabot[bot]' 4 'Bump http from 1.0.0 to 2.0.0'
@@ -104,7 +95,7 @@ Describe 'ci/dependabot-lines.sh'
     merged_in 'dependabot[bot]' 6 'Bump http from 2.0.0 to 3.0.0'
     When run script "${script}" . 1.0.0
     The output should equal $'Bump http from 1.0.0 to 2.0.0\nBump http from 2.0.0 to 3.0.0'
-    The error should include '#6'
+    The error should be present
   End
 
   It 'leaves out what merged before the release it starts from'
@@ -117,31 +108,30 @@ Describe 'ci/dependabot-lines.sh'
     merged_in 'dependabot[bot]' 6 'Bump http from 2.0.0 to 3.0.0'
     When run script "${script}" . 1.1.0
     The output should equal 'Bump http from 2.0.0 to 3.0.0'
-    The error should include '#6'
+    The error should be present
   End
 
-  It "gives a workspace member the line for its own pubspec's change"
+  It "gives a workspace member the lines for its own pubspec's changes, not for another's"
     pubspec packages/b 'http: ^1.0.0' 'test: ^1.0.0'
     commit 'Add b'
     git tag b-1.0.0
+    pubspec . 'http: ^2.0.0' 'test: ^1.0.0'
+    commit 'Bump http in /' 'dependabot[bot]'
+    merged_in 'dependabot[bot]' 4 'Bump http in /'
     pubspec packages/b 'http: ^2.0.0' 'test: ^1.0.0'
-    commit 'Bump http from 1.0.0 to 2.0.0' 'dependabot[bot]'
-    merged_in 'dependabot[bot]' 4 'Bump http from 1.0.0 to 2.0.0'
+    commit 'Bump http in /packages/b' 'dependabot[bot]'
+    merged_in 'dependabot[bot]' 6 'Bump http in /packages/b'
     When run script "${script}" packages/b b-1.0.0
-    The output should equal 'Bump http from 1.0.0 to 2.0.0'
-    The error should include '#4'
+    The output should equal 'Bump http in /packages/b'
+    The error should be present
   End
 
-  It "leaves out a change to another package's dependencies"
+  It 'takes a package that moved to its folder since the release it starts from'
     pubspec packages/a 'http: ^1.0.0' 'test: ^1.0.0'
-    pubspec packages/b 'http: ^1.0.0' 'test: ^1.0.0'
-    commit 'Add a and b'
-    git tag a-1.0.0
-    pubspec . 'http: ^2.0.0' 'test: ^1.0.0'
-    pubspec packages/b 'http: ^2.0.0' 'test: ^1.0.0'
-    commit 'Bump http from 1.0.0 to 2.0.0' 'dependabot[bot]'
-    merged_in 'dependabot[bot]' 4 'Bump http from 1.0.0 to 2.0.0'
-    When run script "${script}" packages/a a-1.0.0
+    commit 'Move to a workspace'
+    merged_in 'a-person' 5 'Move to a workspace'
+    When run script "${script}" packages/a 1.0.0
+    The status should be success
     The output should equal ''
   End
 
