@@ -84,6 +84,7 @@ while IFS= read -r file; do
       ;;
     */settings.gradle | */settings.gradle.kts) ecosystem=gradle ;;
     */uv.lock) ecosystem=uv ;;
+    */compose.yaml) ecosystem=docker-compose ;;
     # Xcode's pins only: Dependabot can't resolve a plugin's Package.swift without Flutter's build.
     */*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved)
       ecosystem=swift dir="${dir%/*.xcodeproj/*}"

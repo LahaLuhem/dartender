@@ -77,6 +77,7 @@ Describe 'setup/inside.sh'
     track "${r}" pubspec.yaml
     track "${r}" .github/workflows/ci.yml
     export MASON_RC=0
+    "${SHELLSPEC_PROJECT_ROOT}/scripts/setup/compose.sh" "${r}" < /dev/null > /dev/null
     "${SHELLSPEC_PROJECT_ROOT}/scripts/setup/dependabot.sh" "${r}" > /dev/null
     # Backdated, so a rewrite would show even within the same second.
     touch -t 200001010000 "${r}/.github/dependabot.yml"
@@ -181,7 +182,7 @@ Describe 'setup/inside.sh'
         "--coveralls false --min_coverage 90 --coverage_excludes lib/x.dart --python_min_coverage ${python_min_coverage} --ignored_lints ${ignored_lints} --codegen false"
     End
 
-    It "has the same run's dependabot.yml watch the callers it wrote"
+    It "has the same run's dependabot.yml watch what it wrote"
       r="$(repo "${manifest}")"
       track "${r}" pubspec.yaml
       cd "${r}" || return
@@ -189,6 +190,7 @@ Describe 'setup/inside.sh'
       The status should be success
       The output should be present
       The result of function blocks should include 'github-actions /'
+      The result of function blocks should include 'docker-compose /.github'
     End
 
     It 'leaves them alone when told no'
@@ -200,6 +202,7 @@ Describe 'setup/inside.sh'
       The status should be success
       The output should be present
       The result of function make_call should be blank
+      The file "${r}/.github/compose.yaml" should not be exist
       The file "${r}/.github/dependabot.yml" should be exist
     End
   End

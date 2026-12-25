@@ -7,7 +7,7 @@ fresh_gh() {
     CALLS="${dir}/calls" BRICKS="${dir}/bricks" \
     BODY="${dir}/body.json" SETTINGS_BODY="${dir}/settings.json" \
     RULESETS='[]' RULESET='{}' LABELS='[]' SETTINGS='{}' FAIL_ON='' DECLINE_ON='' ABORT_ON='' \
-    ACCEPT_ON='' TYPE_ON='' TYPED='' MASON_RC=70
+    ACCEPT_ON='' TYPE_ON='' TYPED='' MASON_RC=70 NEWEST='1.2.3'
   : > "${CALLS}"
   : > "${BRICKS}"
 }

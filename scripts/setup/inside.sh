@@ -68,8 +68,8 @@ fi
 [[ $# -eq 0 ]] || usage
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 info "Setting up ${repo}"
-# Before dependabot.sh, which then watches the callers and stops without a lint-checks.json.
-ask "Write the callers, lint-checks.json and renovate.json?"
+# Before dependabot.sh, which then watches what this writes and stops without a lint-checks.json.
+ask "Write the callers, lint-checks.json, compose.yaml and renovate.json?"
 if [[ ${answer} == true ]]; then
   coveralls="$(caller_value coveralls)"
   ask "Upload coverage to Coveralls?" "${coveralls}"
@@ -97,8 +97,9 @@ if [[ ${answer} == true ]]; then
   shellcheck="${answer}"
   "${here}/callers.sh" "${coveralls}" "${min_coverage}" "${coverage_excludes}" \
     "${python_min_coverage}" "${ignored_lints}" "${shellcheck}"
+  "${here}/compose.sh"
 else
-  info "Left the callers and lint-checks.json in .github as they are"
+  info "Left the callers, lint-checks.json and compose.yaml in .github as they are"
 fi
 ask "Write .github/dependabot.yml?"
 if [[ ${answer} == true ]]; then

@@ -17,6 +17,7 @@ but `.fvmrc` and [the analyzer's](#the-analyzer), which go in by hand.
 | `analysis_options.yaml`, and `dartender_lints` in the dev dependencies | The analyzer's settings, shared, see [The analyzer](#the-analyzer) |
 | `.fvmrc` | The Flutter version the jobs install. Not `stable`, which Renovate can't bump |
 | `.github/lint-checks.json` | Which linters run, see [The linters](#the-linters) |
+| `.github/compose.yaml` | Runs the linters on your machine, see [The linters](#the-linters) |
 | `.github/codegen.json` | The generators to run, where the repo has any |
 | `.github/dependabot.yml` | What Dependabot keeps up to date |
 | The `dartender` ruleset, the `sem-*` labels and the merge settings on GitHub | Required checks, and a changelog section for each PR |
@@ -54,7 +55,7 @@ It asks before each part, and for the callers' settings. Enter takes the startin
 
 | It asks | Starting from |
 |---|---|
-| Write the callers, `lint-checks.json` and `renovate.json`? | Yes |
+| Write the callers, `lint-checks.json`, `compose.yaml` and `renovate.json`? | Yes |
 | Upload coverage to Coveralls? | What the `ci` caller passes now, or else `ci.yml`'s default |
 | The lowest line coverage that passes | The same |
 | Globs to leave out of coverage, besides generated code | The same |
@@ -77,13 +78,15 @@ delete it, since nothing runs its required checks anymore.
 | The `ci`, `conventions`, `auto-merge`, `publish`, `changelog` and `release` callers, plus `codegen` where the repo has a `.github/codegen.json` | `.github/workflows/`, for you to commit | The templates in [`bricks/callers/`](bricks/callers/), your answers, and the packages the repo publishes |
 | `lint-checks.json` | `.github/`, for you to commit | The same |
 | `renovate.json`, which keeps `.fvmrc` current | the repo root, for you to commit | The same |
+| `compose.yaml`, to lint on your machine | `.github/`, for you to commit | linterpol's newest release, or the version the repo is on |
 | `dependabot.yml`, a weekly block for each folder Dependabot has to watch | `.github/`, for you to commit | The repo's files, new ones included |
 | The `dartender` ruleset, which requires `ci / ok` and `conventions / ok` and lets the changelog App past | GitHub | [`protected.example.json`](scripts/setup/protected.example.json) |
 | The `sem-*` labels, one per changelog section | GitHub | [`sem-labels.json`](scripts/sem-labels.json) |
 | Merge settings, like rebase merges only and auto-merge | GitHub | [`apply.sh`](scripts/setup/apply.sh) |
 
 Running it again is safe, since GitHub settings that are already right stay as they are. The files
-get rewritten whole, so hand edits don't survive.
+get rewritten whole, so hand edits don't survive. The exception is `compose.yaml`, which keeps the
+version Dependabot bumps and any services you add.
 
 ### The repo's own checks
 
@@ -115,7 +118,8 @@ scripts come in read-only, so a cached image never runs old ones, and your gh to
 
 `inside.sh` asks its questions with [gum](https://github.com/charmbracelet/gum), then has
 [`callers.sh`](scripts/setup/callers.sh) fill in the templates with
-[mason](https://github.com/felangel/mason). Those files come first, so the `dependabot.yml` that
+[mason](https://github.com/felangel/mason) and [`compose.sh`](scripts/setup/compose.sh) write
+`compose.yaml`. Those files come first, so the `dependabot.yml` that
 [`dependabot.sh`](scripts/setup/dependabot.sh) writes next already watches them. Last,
 [`apply.sh`](scripts/setup/apply.sh) sets up GitHub.
 
@@ -285,6 +289,15 @@ root `analysis_options.yaml`, so the IDE still flags it.
 [linterpol](https://github.com/LahaLuhem/linterpol) image, and `setup.sh` writes it. Repos without
 their own `.rumdl.toml` or `.yamllint.yaml` get the ones in `actions/lint/defaults/`. A linter only
 one repo needs goes in a workflow of that repo's own, since the setup's next run rewrites the file.
+
+To run one on your machine, from the repo's root:
+
+```bash
+docker compose -f .github/compose.yaml run --rm lint rumdl check .
+```
+
+A repo that needs another image, like `linterpol-jvm` for detekt, adds a service for it next to
+`lint`.
 
 ## Python
 

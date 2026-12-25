@@ -22,5 +22,6 @@ case "${line}" in
   'api GET repos/owner/repo/rulesets/'*) printf '%s\n' "${RULESET}" ;;
   'api GET repos/owner/repo/labels') printf '%s\n' "${LABELS}" ;;
   'api GET repos/owner/repo') printf '%s\n' "${SETTINGS}" ;;
+  'api GET '*/releases/latest) printf '%s\n' "${NEWEST}" ;;
   *) ;;
 esac

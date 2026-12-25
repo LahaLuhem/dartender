@@ -99,6 +99,7 @@ Describe 'detect.sh'
         'a Gradle build' 'example/android/settings.gradle.kts' 'gradle /example/android'
         'a Groovy Gradle build' 'android/settings.gradle' 'gradle /android'
         'a uv project' 'tools/python/uv.lock' 'uv /tools/python'
+        'a compose file' '.github/compose.yaml' 'docker-compose /.github'
         "an Xcode project's Swift pins" \
           'example/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved' \
           'swift /example/ios'
