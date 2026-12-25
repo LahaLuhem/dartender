@@ -7,7 +7,7 @@ Include test/fakes/pub.sh
 # The scripts it runs have specs of their own, so this covers what chaining them can break.
 Describe 'setup/inside.sh'
   script="${SHELLSPEC_PROJECT_ROOT}/scripts/setup/inside.sh"
-  manifest='{"image":"img","checks":[{"name":"a","cmd":"a"}]}'
+  manifest='{"checks":[{"name":"a","cmd":"a"}]}'
 
   # Listed by the pub stand-in as the repo's one package, at its root, for the release caller.
   one_package() { pub_lists p:.; }
@@ -239,7 +239,7 @@ Describe 'setup/inside.sh'
 
   Describe 'the shell scripts for ShellCheck'
     checking() {
-      printf '{"image":"img","checks":[{"name":"ShellCheck","cmd":"shellcheck %s"}]}' "$1"
+      printf '{"checks":[{"name":"ShellCheck","cmd":"shellcheck %s"}]}' "$1"
     }
 
     It "starts from the ones the repo's lint-checks.json has now"

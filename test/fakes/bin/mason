@@ -22,7 +22,7 @@ case "${MASON_RC}" in
   70)
     mkdir -p "${out}/.github/workflows"
     : > "${out}/.github/workflows/ci.yml"
-    echo '{"image":"img","checks":[{"name":"a","cmd":"a"}]}' > "${out}/.github/lint-checks.json"
+    echo '{"checks":[{"name":"a","cmd":"a"}]}' > "${out}/.github/lint-checks.json"
     ;;
   *) echo "mason stand-in failed" >&2 ;;
 esac

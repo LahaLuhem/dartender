@@ -4,17 +4,15 @@ cd "${1:-.}"
 
 manifest=.github/lint-checks.json
 # No checks, or a check with no command, would lint nothing and still pass.
-valid='.image and (.checks | length > 0) and all(.checks[];
+valid='(.checks | length > 0) and all(.checks[];
   (.name | type == "string" and length > 0) and (.cmd | type == "string" and test("\\S")))'
 if ! jq -e "${valid}" "${manifest}" >/dev/null 2>&1; then
   echo "::error::${manifest} is missing, malformed or empty." \
-    "It needs an \"image\" and at least one check, each with a \"name\" and a \"cmd\"." >&2
+    "It needs at least one check, each with a \"name\" and a \"cmd\"." >&2
   exit 1
 fi
 checks="$(jq -c .checks "${manifest}")"
-image="$(jq -r .image "${manifest}")"
 echo "lint-checks=${checks}"
-echo "lint-image=${image}"
 
 package=false flutter=false example=false example_tests=false
 if [[ -f pubspec.yaml ]]; then
@@ -145,7 +143,6 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
 | Python | ${python_shown} |
 | Codegen | ${codegen_shown} |
 | Linters | ${names} |
-| Lint image | \`${image}\` |
 | Dependabot | ${watching:-none} |
 EOF
 fi

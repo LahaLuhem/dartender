@@ -13,6 +13,14 @@ updates:
     commit-message:
       prefix: ci
 
+  # The linters, for the fixtures too, whose compose.yaml links to this one.
+  - package-ecosystem: docker-compose
+    directory: /.github
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+
   - package-ecosystem: docker
     directory: /test
     schedule:

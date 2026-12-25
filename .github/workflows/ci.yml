@@ -45,7 +45,6 @@ jobs:
       pull-requests: read
     outputs:
       lint-checks: ${{ steps.detect.outputs.lint-checks }}
-      lint-image: ${{ steps.detect.outputs.lint-image }}
       # Only an explicit `false` skips a job, so a flag that goes missing runs it.
       package: ${{ steps.detect.outputs.package != 'false' }}
       flutter: ${{ steps.detect.outputs.flutter }}
@@ -98,7 +97,6 @@ jobs:
       - uses: $/actions/lint
         with:
           cmd: ${{ matrix.check.cmd }}
-          image: ${{ needs.plan.outputs.lint-image }}
           working-directory: ${{ inputs.working-directory }}
 
   action-inputs:

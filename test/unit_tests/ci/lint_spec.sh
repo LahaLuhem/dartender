@@ -6,7 +6,7 @@ Describe 'ci/lint.sh'
   package() {
     repo="$(mktemp -d "${SHELLSPEC_TMPBASE}/repo.XXXXXX")"
     cd "${repo}" || return
-    export LINTERPOL_IMAGE=linterpol:1 LINT_CMD='shellcheck *.sh'
+    export LINT_CMD='shellcheck *.sh'
     export DEFAULTS="${SHELLSPEC_PROJECT_ROOT}/actions/lint/defaults"
   }
 
@@ -14,10 +14,10 @@ Describe 'ci/lint.sh'
     printf '%s\n' "$@"
   End
 
-  It 'runs the command in the image over a read-only mount, split into words, globs expanded'
+  It "runs the command in the repo's lint service, split into words, globs expanded"
     package
     touch a.sh b.sh
-    expected="$(printf '%s\n' run --rm -v "${PWD}:/work:ro" linterpol:1 shellcheck a.sh b.sh)"
+    expected="$(printf '%s\n' compose -f .github/compose.yaml run --rm lint shellcheck a.sh b.sh)"
     When run script "${lint}"
     The output should equal "${expected}"
   End

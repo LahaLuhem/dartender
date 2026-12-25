@@ -4,7 +4,7 @@ Include test/support/repo.sh
 
 Describe 'setup/dependabot.sh'
   script="${SHELLSPEC_PROJECT_ROOT}/scripts/setup/dependabot.sh"
-  manifest='{"image":"img","checks":[{"name":"a","cmd":"a"}]}'
+  manifest='{"checks":[{"name":"a","cmd":"a"}]}'
 
   blocks() {
     yq '[.updates[] | ."package-ecosystem" + " " + .directory] | sort | .[]' \

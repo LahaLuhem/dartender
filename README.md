@@ -17,7 +17,7 @@ but `.fvmrc` and [the analyzer's](#the-analyzer), which go in by hand.
 | `analysis_options.yaml`, and `dartender_lints` in the dev dependencies | The analyzer's settings, shared, see [The analyzer](#the-analyzer) |
 | `.fvmrc` | The Flutter version the jobs install. Not `stable`, which Renovate can't bump |
 | `.github/lint-checks.json` | Which linters run, see [The linters](#the-linters) |
-| `.github/compose.yaml` | Runs the linters on your machine, see [The linters](#the-linters) |
+| `.github/compose.yaml` | How the linters run, and at which version, see [The linters](#the-linters) |
 | `.github/codegen.json` | The generators to run, where the repo has any |
 | `.github/dependabot.yml` | What Dependabot keeps up to date |
 | The `dartender` ruleset, the `sem-*` labels and the merge settings on GitHub | Required checks, and a changelog section for each PR |
@@ -78,7 +78,7 @@ delete it, since nothing runs its required checks anymore.
 | The `ci`, `conventions`, `auto-merge`, `publish`, `changelog` and `release` callers, plus `codegen` where the repo has a `.github/codegen.json` | `.github/workflows/`, for you to commit | The templates in [`bricks/callers/`](bricks/callers/), your answers, and the packages the repo publishes |
 | `lint-checks.json` | `.github/`, for you to commit | The same |
 | `renovate.json`, which keeps `.fvmrc` current | the repo root, for you to commit | The same |
-| `compose.yaml`, to lint on your machine | `.github/`, for you to commit | linterpol's newest release, or the version the repo is on |
+| `compose.yaml`, which the linters run through | `.github/`, for you to commit | linterpol's newest release, or the version the repo is on |
 | `dependabot.yml`, a weekly block for each folder Dependabot has to watch | `.github/`, for you to commit | The repo's files, new ones included |
 | The `dartender` ruleset, which requires `ci / ok` and `conventions / ok` and lets the changelog App past | GitHub | [`protected.example.json`](scripts/setup/protected.example.json) |
 | The `sem-*` labels, one per changelog section | GitHub | [`sem-labels.json`](scripts/sem-labels.json) |
@@ -290,14 +290,15 @@ root `analysis_options.yaml`, so the IDE still flags it.
 their own `.rumdl.toml` or `.yamllint.yaml` get the ones in `actions/lint/defaults/`. A linter only
 one repo needs goes in a workflow of that repo's own, since the setup's next run rewrites the file.
 
-To run one on your machine, from the repo's root:
+CI runs each through the `lint` service in `compose.yaml`, at the version pinned there. To run one
+on your machine, from the repo's root:
 
 ```bash
 docker compose -f .github/compose.yaml run --rm lint rumdl check .
 ```
 
-A repo that needs another image, like `linterpol-jvm` for detekt, adds a service for it next to
-`lint`.
+A linter from another image, like detekt's `linterpol-jvm`, gets a service of its own next to
+`lint`, for that workflow to run.
 
 ## Python
 
@@ -323,7 +324,7 @@ passes.
 | `.github/workflows/self-test.yml` | Dartender's own CI, weekly too |
 | `.github/workflows/self-merge.yml` | Merges dartender's own Dependabot PRs the same way |
 | `actions/detect/` | Works out what's in a repo, so `ci.yml` only runs what applies |
-| `actions/lint/` | Runs one linter from the [linterpol](https://github.com/LahaLuhem/linterpol) image |
+| `actions/lint/` | Runs one linter through the repo's `compose.yaml` |
 | `actions/check-inputs/` | Fails on a `with:` key the action or workflow behind `uses:` doesn't take |
 | `actions/setup-flutter/` | The Flutter from `.fvmrc` with its SDK and pub caches, then `flutter pub get` unless `pub-get` is false |
 | `actions/setup-python-uv/` | uv with its cache, then `uv sync --frozen` for the project's Python and locked dependencies |

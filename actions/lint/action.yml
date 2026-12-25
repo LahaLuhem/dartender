@@ -1,12 +1,9 @@
 name: Lint
-description: Runs one linter from the linterpol image over a package repo.
+description: Runs one linter over a package repo, through its .github/compose.yaml.
 
 inputs:
   cmd:
     description: The linter and its arguments, from lint-checks.json.
-    required: true
-  image:
-    description: The linterpol image.
     required: true
   working-directory:
     description: Folder of the package.
@@ -19,6 +16,5 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         LINT_CMD: ${{ inputs.cmd }}
-        LINTERPOL_IMAGE: ${{ inputs.image }}
         DEFAULTS: ${{ github.action_path }}/defaults
       run: '"$GITHUB_ACTION_PATH/../../scripts/ci/lint.sh"'
